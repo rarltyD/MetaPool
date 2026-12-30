@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "purpose": "Real Nanopore reads for tests/runtime/check_real_nanopore.py (parts against the monolith); not shipped in the ZIP",
+  "downloaded": "2026-11-26, with the owner's consent (Nanopore data, at most 3 GB); the copy is kept outside the repository",
+  "files": {
+    "ERR12203906.first32MiB.fastq.gz": {
+      "what": "the first 32 MiB of ENA run ERR12203906: a human faecal virome, Oxford Nanopore MinION; ENA project PRJEB47625 «Comparison of PCR versus PCR-free DNA library preparation for characterising the human faecal virome» (Quadram Institute Bioscience); the whole file is 8 440 203 212 bytes, 5 362 563 reads",
+      "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/ERR122/006/ERR12203906/ERR12203906.fastq.gz",
+      "range": "bytes=0-33554431",
+      "size_bytes": 33554432,
+      "sha256": "37cf9c69296a12c18f4d99dfbd879fb0b94c7a306bbecc756779ef1f18b6892d",
+      "note": "a cut gzip stream: it is read up to the cut and only complete FASTQ records are used"
+    }
+  }
+}

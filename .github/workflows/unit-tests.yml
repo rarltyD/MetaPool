@@ -1,0 +1,22 @@
+# Unit tests of MetaPool on Windows (the window is a Windows application; Linux parts are tested
+# with fakes here, and against real Kaiju on the author's own machines before a release: tests/README.md).
+name: unit tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: unit tests
+        env:
+          PYTHONPATH: src
+          PYTHONUTF8: "1"
+        run: python -B -m unittest discover -s tests/unit

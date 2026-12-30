@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "name": "vsearch",
+  "version": "2.33.0",
+  "release_date": "2026-12-16",
+  "license": "GPL-3.0-or-later OR BSD-2-Clause",
+  "archive": "vsearch-2.33.0.tar.gz",
+  "url": "https://github.com/torognes/vsearch/releases/download/v2.33.0/vsearch-2.33.0.tar.gz",
+  "sha256": "07354703aa198c82f03bb10ec890a401c03cfd60fab985107700ba427237dff8",
+  "size_bytes": 1244436,
+  "top_folder": "vsearch-2.33.0",
+  "commit": "c5b5f1e94b9c1c385fd614bb6e63cb3cdde24cef",
+  "checked_against_the_commit": "all 694 files of the tag's commit are in the archive unchanged; the archive adds 66 generated files (NEWS and the manual pages), no code",
+  "used_for": "MetaGenus: merging, filtering, dereplication, UNOISE3, chimeras, the ASV table, SINTAX; run as a separate process",
+  "not_built": {
+    "bzip2": "off (make BZIP2=0): sequencers write .gz, and the build must not depend on which headers a PC has"
+  },
+  "known_faults": {
+    "fastq_mergepairs on several threads": "with --threads 5 or more (3 or more for compressed input) it now and then loses pairs or joins wrong mates, mostly with exit code 0; run it with --threads 1 (docs/vsearch_merge_fault.md). The source is built unchanged"
+  },
+  "downloaded": "2026-12-23, with the owner's consent; the copy is kept outside the repository"
+}

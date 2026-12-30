@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "patchset": "global-search-greedy-frontier-v6",
+  "upstream_commit": "a36cd21d1c04d17a4f7e3744c17e8e8508e69e3b",
+  "patch_sha256": "1f781b90346eb854925dea064ad1dc0cb1ba7bba4d0ce2f86a5b03113e15f53d",
+  "source_files": {
+    "src/ConsumerThread.cpp": {
+      "base_sha256": "8800fc0871a575c9699b1888956cb8a48e06382cd59fde321b76f353c8bbd4ed",
+      "patched_sha256": "10685782f98fe7fc6694cda1c004d2fc6eaeb09c44fbd9e6c1ab2e60ffef4c7a"
+    },
+    "src/kaiju.cpp": {
+      "base_sha256": "10dd4ed7c8d48f0a92755ac0eaa42b25e7daa4c8d51e0f6aa6071f7371e8848f",
+      "patched_sha256": "1fd15e90547262c160f49207015bc82c443f92e7f59e83e95d60222c66aaee62"
+    },
+    "src/bwt/fmi.h": {
+      "base_sha256": "de6fc8be928ecae26e13a91cdb71be9d4a5d0f52f8039bfcf8dc4d041b1a1db0",
+      "patched_sha256": "81b96bb4308649dc2b9aa4f9db21fe7e188e68297181c9790e834f47b3d3e0bd"
+    },
+    "src/bwt/compactfmi.h": {
+      "base_sha256": "de6fc8be928ecae26e13a91cdb71be9d4a5d0f52f8039bfcf8dc4d041b1a1db0",
+      "patched_sha256": "81b96bb4308649dc2b9aa4f9db21fe7e188e68297181c9790e834f47b3d3e0bd"
+    },
+    "src/bwt/fmicommon.h": {
+      "base_sha256": "5abc21e335d602bdf59d360f8c93cd36c1adfbd0a956bfbf96ec2362e9bbbdf5",
+      "patched_sha256": "932d37e14bad3b63a7cbad168e784d30477aa4e9bd157780327c49fdccb71bad"
+    },
+    "src/bwt/compactfmi.c": {
+      "base_sha256": "275b2f8f296b3da97865c49c6ff8c1304d419e1ada7017a07fbed22b34a619b8",
+      "patched_sha256": "ce19a9aab36b80f1444f8fb7bd76544c64652b52fabc0e0dce7095f3e36cbdb2"
+    },
+    "src/bwt/suffixArray.h": {
+      "base_sha256": "dc9d483b14b24aaeb9856aca2955d993aae2c4daa85ddddb86a975be30fb326c",
+      "patched_sha256": "658102949999c8d55dac36b750588e834cde8578a8b1d91205606e89311434ce"
+    },
+    "src/bwt/suffixArray.c": {
+      "base_sha256": "32b86ed55395734c21f54eef601c214ba55e457f7b992b25c60fd467eb2411aa",
+      "patched_sha256": "62a720930b393e11a9e9b24f87680f4c008e14649c7334589b1a3714b34248e5"
+    },
+    "src/bwt/bwt.h": {
+      "base_sha256": "4322b81885e29a67628a2842d27fd7189f5cf7e7b6ce10c4d5b921bd2541c605",
+      "patched_sha256": "106ee171072cddd89da0d30992f1116085e35c830535a39c9bfc40c7c8ffcb93"
+    },
+    "src/bwt/bwt.c": {
+      "base_sha256": "b42cb98856ef1723413f11bd41ed0e5cbe2be8cbe2f4ac4e7f20b0eaf7fc6aaa",
+      "patched_sha256": "a3d6a0307ebbbf52792927613784ef15b2e9a200d2cb8cd0f0b58ad5103eb546"
+    }
+  },
+  "protocols": [
+    "kaiju-greedy-queue-v1",
+    "kaiju-greedy-frontier-v6",
+    "kaiju-greedy-frontier-v3-session",
+    "kaiju-greedy-frontier-v4-threads",
+    "kaiju-greedy-frontier-v5-prefetch",
+    "kaiju-index-in-place-v1"
+  ],
+  "added_files": {
+    "greedy-frontier-v6/worker.cpp": "115ad8a2d7dcd6f5f1f543c65868ef74f261c98c448c11a1e5fb22f2dfd0cd8d"
+  },
+  "status": "experimental-tiny-only",
+  "based_on": "global-search-greedy-frontier-v5",
+  "notes": "Kaiju source patch: v5's -P queue export, byte for byte, and the index read in place. The added worker answers every request with v5's bytes (v3's) and the v3 session ready line; its --prefetch no longer drops its own part's pages (they are its index now) and asks the free memory again every 128 MiB.",
+  "equivalence_certified": false
+}

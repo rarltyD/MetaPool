@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "archive": "metapool-linux-python.tar",
+  "archive_sha256": "f3088c6b6dcfc61d4f76f7a490380227fe8083f8ede9e110375a68e9aaad791e",
+  "archive_size_bytes": 47329280,
+  "python_version": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "bundle_manifest_sha256": "18ba4987a914db1e30d1ee75cefb9c838a30f299d2452ffcaa6d3c417b9f6fa3",
+  "file_count": 691
+}

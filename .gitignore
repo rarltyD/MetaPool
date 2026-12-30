@@ -1,0 +1,20 @@
+.tools/
+__pycache__/
+*.pyc
+*.egg-info/
+vendor/kaiju-1.10.3/**/*.o
+vendor/kaiju-1.10.3/bin/
+work/
+runs/
+cygwin-setup.ini
+engines/kaiju/*/bin/
+engines/kaiju/*/runtime/
+engines/kaiju/*/libexec/
+databases/
+dist/
+MetaGenus-results/
+
+# Large binaries stay on disk; their SHA-256 is pinned in lock files / summaries.
+vendor/ubuntu-24.04-wsl/*.wsl
+vendor/metapool-linux-packages-*/*.tar
+vendor/metapool-linux-python/*.tar

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title>How MetaPool searches a database split into parts</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6a655c"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="378" rx="14" fill="#fbfaf7" stroke="#d9d4ca" stroke-width="2"/>
+
+  <g text-anchor="middle">
+    <text x="105" y="42" font-size="14" fill="#6a655c">1 · every read</text>
+    <text x="410" y="42" font-size="14" fill="#6a655c">2 · searched in every part</text>
+    <text x="668" y="42" font-size="14" fill="#6a655c">3 · decided once</text>
+    <text x="890" y="42" font-size="14" fill="#6a655c">4 · the answer</text>
+  </g>
+
+  <g>
+    <rect x="35" y="140" width="140" height="100" rx="10" fill="#ffffff" stroke="#2a5d9f" stroke-width="2"/>
+    <text x="105" y="183" font-size="19" font-weight="600" fill="#2a5d9f" text-anchor="middle">Reads</text>
+    <text x="105" y="208" font-size="13" fill="#6a655c" text-anchor="middle">FASTA / FASTQ</text>
+  </g>
+
+  <rect x="265" y="60" width="290" height="295" rx="12" fill="none" stroke="#9db8a6" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <g>
+    <g>
+      <rect x="285" y="78" width="250" height="58" rx="9" fill="#e3efe4" stroke="#2f7a4b" stroke-width="2"/>
+      <text x="410" y="103" font-size="16" font-weight="600" fill="#235e3a" text-anchor="middle">Part 1 of the database</text>
+      <text x="410" y="123" font-size="13" fill="#3f5a48" text-anchor="middle">Kaiju on its own index</text>
+    </g>
+    <g>
+      <rect x="285" y="150" width="250" height="58" rx="9" fill="#e3efe4" stroke="#2f7a4b" stroke-width="2"/>
+      <text x="410" y="175" font-size="16" font-weight="600" fill="#235e3a" text-anchor="middle">Part 2</text>
+      <text x="410" y="195" font-size="13" fill="#3f5a48" text-anchor="middle">Kaiju on its own index</text>
+    </g>
+    <text x="410" y="236" font-size="22" fill="#2f7a4b" text-anchor="middle">⋮</text>
+    <g>
+      <rect x="285" y="254" width="250" height="58" rx="9" fill="#e3efe4" stroke="#2f7a4b" stroke-width="2"/>
+      <text x="410" y="279" font-size="16" font-weight="600" fill="#235e3a" text-anchor="middle">Part N</text>
+      <text x="410" y="299" font-size="13" fill="#3f5a48" text-anchor="middle">Kaiju on its own index</text>
+    </g>
+    <text x="410" y="339" font-size="13" fill="#6a655c" text-anchor="middle">as many at once as the RAM limit allows</text>
+  </g>
+
+  <g>
+    <rect x="593" y="130" width="150" height="120" rx="10" fill="#ffffff" stroke="#be8828" stroke-width="2"/>
+    <text x="668" y="162" font-size="18" font-weight="600" fill="#8a5300" text-anchor="middle">Merge</text>
+    <text x="668" y="186" font-size="13" fill="#6a655c" text-anchor="middle">replays Kaiju's</text>
+    <text x="668" y="204" font-size="13" fill="#6a655c" text-anchor="middle">decisions over</text>
+    <text x="668" y="222" font-size="13" fill="#6a655c" text-anchor="middle">all parts together</text>
+  </g>
+
+  <g>
+    <rect x="808" y="130" width="164" height="120" rx="10" fill="#2f7a4b"/>
+    <text x="890" y="164" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">Status, taxon,</text>
+    <text x="890" y="186" font-size="17" font-weight="600" fill="#ffffff" text-anchor="middle">length / score</text>
+    <text x="890" y="212" font-size="13" fill="#e3efe4" text-anchor="middle">the same as Kaiju</text>
+    <text x="890" y="230" font-size="13" fill="#e3efe4" text-anchor="middle">on the whole index</text>
+  </g>
+
+  <g fill="none" stroke="#6a655c" stroke-width="2">
+    <path d="M175 190 C 225 190 225 107 281 107" marker-end="url(#a)"/>
+    <path d="M175 190 C 225 190 230 179 281 179" marker-end="url(#a)"/>
+    <path d="M175 190 C 225 190 225 283 281 283" marker-end="url(#a)"/>
+    <path d="M535 107 C 575 107 560 175 590 175" marker-end="url(#a)"/>
+    <path d="M535 179 C 560 179 565 190 590 190" marker-end="url(#a)"/>
+    <path d="M535 283 C 575 283 560 205 590 205" marker-end="url(#a)"/>
+    <path d="M743 190 L 804 190" marker-end="url(#a)"/>
+  </g>
+</svg>

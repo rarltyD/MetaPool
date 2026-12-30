@@ -1,0 +1,10 @@
+#!/bin/bash
+# MetaPool on the command line inside Linux (docs/cli.md):
+#   scripts/metapool databases
+#   scripts/metapool run --db viruses_refseq_237 -1 reads.fq.gz --out ~/results
+# Uses the newest MetaPool runtime of this Linux user and the runtime's own Python.
+H="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+R=$(ls -d ~/metapool-wsl-runtime-v*/worker-manifest.json 2>/dev/null | sort -V | tail -1 | xargs -r dirname)
+[ -n "$R" ] || { echo "MetaPool Linux runtime not found in $HOME" >&2; exit 2; }
+if [ -f "$R/src/metapool/cli.py" ]; then S="$R/src"; else S="$H/src"; fi
+exec env PYTHONPATH="$S" "$R/runtime/python/launch-python" -B -m metapool.cli "$@"

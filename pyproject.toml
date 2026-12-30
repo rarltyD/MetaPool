@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "metapool"
+version = "1.0"
+description = "Kaiju over a database split into parts, with the same answer as whole-index Kaiju"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "rarltyD" }]
+requires-python = ">=3.10"
+dependencies = []
+
+# The command line, as a pip or conda install gives it. Inside the
+# MetaPool Linux system they need a runtime: --runtime, METAPOOL_RUNTIME, or the newest
+# ~/metapool-wsl-runtime-v*.
+[project.scripts]
+metapool = "metapool.cli:main"
+metacleaner = "metapool.cleaner.cli:main"
+metagenus = "metapool.genus.cli:main"
+
+# The window (Windows; the ZIP starts it with MetaPool.cmd, not with this command).
+[project.gui-scripts]
+metapool-window = "metapool.gui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

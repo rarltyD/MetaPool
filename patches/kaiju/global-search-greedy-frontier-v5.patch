@@ -1,0 +1,96 @@
+--- a/src/ConsumerThread.cpp
++++ b/src/ConsumerThread.cpp
+@@ -2,6 +2,8 @@
+  * Kaiju is licensed under the GPLv3, see the file LICENSE. */
+ 
+ #include "ConsumerThread.hpp"
++
++extern bool kaiju_greedy_queue_export; // readonly before worker threads
+ 
+ ConsumerThread::ConsumerThread(ProducerConsumerQueue<ReadItem*>* workQueue, Config * config) {
+ 
+@@ -711,6 +713,38 @@
+ 
+ 		if(config->debug) std::cerr << fragments.size()  << " fragments found in the read."<< "\n";
+ 
++if (kaiju_greedy_queue_export) {
++    // Preserve raw parent order. SEG is lazy in stock Kaiju, so flattening the
++    // final SEG fragments now would alter tie order with mismatch variants.
++    output.precision(17);
++    output << "Q\t" << item->name << "\t" << query_len << "\n";
++    for (auto entry : blosum_subst) {
++        output << "D\t" << item->name << "\t" << entry.first << "\t" << (int)blosum62diag[aa2int[(uint8_t)entry.first]] << "\n";
++        output << "B\t" << item->name << "\t" << entry.first;
++        for (auto alternative : entry.second)
++            output << "\t" << alternative << ":" << (int)b62[aa2int[(uint8_t)entry.first]][aa2int[(uint8_t)alternative]];
++        output << "\n";
++    }
++    unsigned int fragment_no = 0;
++    for (auto entry : fragments) {
++        Fragment * f = entry.second;
++        output << "F\t" << item->name << "\t" << fragment_no << "\t" << entry.first << "\t" << f->seq << "\n";
++        if(config->SEG) {
++            std::string convertedseq = f->seq;
++            for(size_t i=0; i<convertedseq.length(); ++i) convertedseq[i] = AMINOACID_TO_NCBISTDAA[(int)convertedseq[i]];
++            BlastSeqLoc *seg_locs = NULL;
++            SeqBufferSeg((Uint1*)convertedseq.data(), (Int4)convertedseq.length(), 0, config->blast_seg_params, &seg_locs);
++            for (BlastSeqLoc *loc=seg_locs; loc; loc=loc->next)
++                output << "M\t" << item->name << "\t" << fragment_no << "\t" << loc->ssr->left << "\t" << loc->ssr->right << "\n";
++            BlastSeqLocFree(seg_locs);
++        }
++        ++fragment_no;
++    }
++    output << "U\t" << item->name << "\t0\n"; // protocol terminal, not classification
++    delete item;
++    clearFragments();
++    continue;
++}
+ 		if(config->mode == MEM) {
+ 			lca = classify_length();
+ 		}
+--- a/src/kaiju.cpp
++++ b/src/kaiju.cpp
+@@ -49,6 +49,8 @@
+ 
+ void usage(char *progname);
+ 
++bool kaiju_greedy_queue_export = false;
++
+ int main(int argc, char** argv) {
+ 
+ 
+@@ -71,7 +73,7 @@
+ 	// --------------------- START ------------------------------------------------------------------
+ 	// Read command line params
+ 	int c;
+-	while ((c = getopt(argc, argv, "a:hdpxXvn:m:e:E:l:t:f:i:j:s:z:o:")) != -1) {
++	while ((c = getopt(argc, argv, "a:hdpxXPvn:m:e:E:l:t:f:i:j:s:z:o:")) != -1) {
+ 		switch (c)  {
+ 			case 'a': {
+ 									if("mem" == std::string(optarg)) {
+@@ -88,6 +90,8 @@
+ 				usage(argv[0]);
+ 			case 'd':
+ 				debug = true; break;
++			case 'P':
++				kaiju_greedy_queue_export = true; break;
+ 			case 'v':
+ 				verbose = true; break;
+ 			case 'p':
+@@ -200,6 +204,8 @@
+ 	if(in1_filename.length() == 0) { error("Please specify the location of the input file, using the -i option."); usage(argv[0]); }
+ 	if(paired && config->input_is_protein) { error("Protein input only supports one input file."); usage(argv[0]); }
+ 	if(config->use_Evalue && config->mode == MEM) { error("E-value calculation is only possible in Greedy run mode."); usage(argv[0]); }
++
++	if(kaiju_greedy_queue_export && config->mode != GREEDY) { error("-P queue export requires Greedy mode."); usage(argv[0]); }
+ 
+ 	if(verbose) {
+ 		std::cerr << "Parameters: \n";
+@@ -445,6 +451,7 @@
+ 	fprintf(stderr, "   -x            Enable SEG low complexity filter (enabled by default)\n");
+ 	fprintf(stderr, "   -X            Disable SEG low complexity filter\n");
+ 	fprintf(stderr, "   -p            Input sequences are protein sequences\n");
++	fprintf(stderr, "   -P            Experimental Greedy raw queue export v1\n");
+ 	fprintf(stderr, "   -v            Enable verbose output\n");
+ 	//fprintf(stderr, "   -d            Enable debug output.\n");
+ 	exit(EXIT_FAILURE);

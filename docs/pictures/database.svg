@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title>Where a MetaPool db comes from, how it is made and what it holds</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6a655c"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="998" height="418" rx="14" fill="#fbfaf7" stroke="#d9d4ca" stroke-width="2"/>
+
+  <g text-anchor="middle" font-size="14" fill="#6a655c">
+    <text x="122" y="42">1 · where it comes from</text>
+    <text x="366" y="42">2 · first, the proteins</text>
+    <text x="606" y="42">3 · cut and indexed</text>
+    <text x="857" y="42">4 · a MetaPool db</text>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="30" y="68" width="184" height="88" rx="10" fill="#ffffff" stroke="#2a5d9f" stroke-width="2"/>
+    <text x="122" y="98" font-size="18" font-weight="600" fill="#2a5d9f">NCBI</text>
+    <text x="122" y="121" font-size="13" fill="#6a655c">nr: BLAST volumes</text>
+    <text x="122" y="139" font-size="13" fill="#6a655c">RefSeq: viral genomes</text>
+
+    <rect x="30" y="180" width="184" height="88" rx="10" fill="#ffffff" stroke="#2a5d9f" stroke-width="2"/>
+    <text x="122" y="218" font-size="18" font-weight="600" fill="#2a5d9f">Kaiju</text>
+    <text x="122" y="241" font-size="13" fill="#6a655c">a ready index (.fmi)</text>
+
+    <rect x="30" y="292" width="184" height="88" rx="10" fill="#ffffff" stroke="#2a5d9f" stroke-width="2"/>
+    <text x="122" y="330" font-size="18" font-weight="600" fill="#2a5d9f">Your own</text>
+    <text x="122" y="353" font-size="13" fill="#6a655c">a protein FASTA</text>
+  </g>
+
+  <g text-anchor="middle" font-size="13.5" fill="#4d4942">
+    <rect x="272" y="68" width="188" height="88" rx="10" fill="#ffffff" stroke="#be8828" stroke-width="2"/>
+    <text x="366" y="107">turned into protein FASTA,</text>
+    <text x="366" y="126">a taxon for each protein</text>
+
+    <rect x="272" y="180" width="188" height="88" rx="10" fill="#ffffff" stroke="#be8828" stroke-width="2"/>
+    <text x="366" y="219">the proteins are read</text>
+    <text x="366" y="238">back out of the index</text>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="520" y="124" width="172" height="200" rx="10" fill="#ffffff" stroke="#be8828" stroke-width="2"/>
+    <text x="606" y="156" font-size="17" font-weight="600" fill="#8a5300">MetaPool's builder</text>
+    <g font-size="13.5" fill="#4d4942">
+      <text x="606" y="188">cuts them into parts</text>
+      <text x="606" y="207">that fit your memory</text>
+      <path d="M606 220 L 606 240" fill="none" stroke="#6a655c" stroke-width="1.5" marker-end="url(#a)"/>
+      <text x="606" y="262">makes an index for</text>
+      <text x="606" y="281">each part with Kaiju's</text>
+      <text x="606" y="300">own programs</text>
+    </g>
+  </g>
+
+  <rect x="750" y="60" width="214" height="292" rx="12" fill="none" stroke="#9db8a6" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <g text-anchor="middle" font-size="13" fill="#3f5a48">
+    <rect x="766" y="76" width="182" height="54" rx="9" fill="#e3efe4" stroke="#2f7a4b" stroke-width="2"/>
+    <text x="857" y="99" font-size="16" font-weight="600" fill="#235e3a">Part 1</text>
+    <text x="857" y="118">its index, its proteins</text>
+
+    <rect x="766" y="142" width="182" height="54" rx="9" fill="#e3efe4" stroke="#2f7a4b" stroke-width="2"/>
+    <text x="857" y="165" font-size="16" font-weight="600" fill="#235e3a">Part 2</text>
+    <text x="857" y="184">its index, its proteins</text>
+
+    <text x="857" y="219" font-size="20" fill="#2f7a4b">⋮</text>
+
+    <rect x="766" y="230" width="182" height="54" rx="9" fill="#e3efe4" stroke="#2f7a4b" stroke-width="2"/>
+    <text x="857" y="253" font-size="16" font-weight="600" fill="#235e3a">Part N</text>
+    <text x="857" y="272">its index, its proteins</text>
+
+    <rect x="766" y="296" width="182" height="42" rx="9" fill="#2f7a4b"/>
+    <text x="857" y="322" fill="#ffffff">taxonomy, checksums</text>
+  </g>
+  <text x="857" y="380" font-size="14" fill="#235e3a" font-weight="600" text-anchor="middle">searched as one db</text>
+
+  <g fill="none" stroke="#6a655c" stroke-width="2">
+    <path d="M214 112 L 268 112" marker-end="url(#a)"/>
+    <path d="M214 224 L 268 224" marker-end="url(#a)"/>
+    <path d="M214 336 C 440 336 440 254 516 254" marker-end="url(#a)"/>
+    <path d="M460 112 C 498 112 482 194 516 194" marker-end="url(#a)"/>
+    <path d="M460 224 L 516 224" marker-end="url(#a)"/>
+    <path d="M692 224 C 720 224 722 206 746 206" marker-end="url(#a)"/>
+  </g>
+</svg>

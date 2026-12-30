@@ -1,0 +1,981 @@
+{
+  "evalue_boundary": {
+    "global_expected_evalue_if_score65": 0.012000101378559025,
+    "id": "MP_S_00000027",
+    "query_len_aa": 55226,
+    "target_score": 65,
+    "threshold": 0.01
+  },
+  "files": {
+    "expected_mem.json": {
+      "bytes": 4457,
+      "sha256": "2849bd380b8441d871142383a7be1b5bb3e1e84b089d3351ed73320d4c7f6e29"
+    },
+    "mono.faa": {
+      "bytes": 2752,
+      "sha256": "00d7ca811bac7fe064739d3752a1a8c0360f8c72e93f79c70333869671cacd4c"
+    },
+    "names.dmp": {
+      "bytes": 2846,
+      "sha256": "ff80b3285517a3c12ba27088cbcb774eb5e62e8d899003687936d697fabb6bce"
+    },
+    "nodes.dmp": {
+      "bytes": 1299,
+      "sha256": "61d5f2a2a407f3062fab5446443dcf002731016593f85156b1a11402a23ab568"
+    },
+    "objects.json": {
+      "bytes": 6837,
+      "sha256": "f970f81cb2bafdd51bcb2b710aae6c221eaac2bb4c97a271c543f75775bfd4ae"
+    },
+    "pairs_1.fna": {
+      "bytes": 997,
+      "sha256": "4b924bbe8c2017a22d3c538e354a93f65663b2670d0a1ddcecf9adee9cac9567"
+    },
+    "pairs_2.fna": {
+      "bytes": 2913,
+      "sha256": "2deaedbaca85f16288e706ef94d109f7374e1b772a8a8f570de20997258acd00"
+    },
+    "pairs_source_1.fna": {
+      "bytes": 1175,
+      "sha256": "045c2e1dc88bee34eb8be08203c43c3fe9c6ea144f039c4bceb83804f1edb299"
+    },
+    "pairs_source_2.fna": {
+      "bytes": 3091,
+      "sha256": "05499c8f2d9681edfb99de920cc1605d226e92b085529129db4c307cde513627"
+    },
+    "partitions/three/part1.faa": {
+      "bytes": 925,
+      "sha256": "971bff9742eb60c7dc52504fdbaefb51f36d0ae60f9891aaadb58f3dc196ea2b"
+    },
+    "partitions/three/part2.faa": {
+      "bytes": 916,
+      "sha256": "2bfdce6233c1a4ced47a37705aea2d97cd2394459381cb56c526b27172985b4b"
+    },
+    "partitions/three/part3.faa": {
+      "bytes": 911,
+      "sha256": "1382601aa133cccb0b7d7ee64b89637a2b1561aa15a18d0c507f16b1fae9634c"
+    },
+    "partitions/three_alt/part1.faa": {
+      "bytes": 483,
+      "sha256": "7b841bc69bf9a1b6613c1cf51a988b05ca9da8b8dda92715738ed621fbdaa5fd"
+    },
+    "partitions/three_alt/part2.faa": {
+      "bytes": 1979,
+      "sha256": "784d7b4a901acfa3632ef4de04ace0849ab1265bc9550b3fef10687d3aa7f8f5"
+    },
+    "partitions/three_alt/part3.faa": {
+      "bytes": 290,
+      "sha256": "a2421dea055d9babad53cfc6c9d4c31bed0bd05f72bdf03910c0fd6f1050bb7d"
+    },
+    "partitions/two/part1.faa": {
+      "bytes": 1340,
+      "sha256": "76f89a8f47d95543d1fec154239bc3b9fe1e2f2941c5fdce7c1e3cbf61216fa6"
+    },
+    "partitions/two/part2.faa": {
+      "bytes": 1412,
+      "sha256": "607a97d8bd1da0970d4d887cbc9b0850dc5dcb3753f07f57d8a2c6f594e17d69"
+    },
+    "reads.fna": {
+      "bytes": 171490,
+      "sha256": "e11cf77fa9f31b7ed47954c7225efaa96f407de40caea08c8819be04965d94d2"
+    },
+    "reads_source.fna": {
+      "bytes": 171731,
+      "sha256": "c1b79c48c85315516fe98387cb14d2537c1a33f41bda511c9e07b4e1c9fa2fbe"
+    }
+  },
+  "generator": "../generate.py",
+  "generator_sha256": "593f4655055ef24750cf199fff74905fc2f5f8bbaf4881ab49583d56a6d3acf7",
+  "inputs": {
+    "paired": {
+      "count": 10,
+      "file1": "pairs_1.fna",
+      "file2": "pairs_2.fna",
+      "source_file1": "pairs_source_1.fna",
+      "source_file2": "pairs_source_2.fna"
+    },
+    "single": {
+      "count": 27,
+      "file": "reads.fna",
+      "source_file": "reads_source.fna"
+    }
+  },
+  "monolithic": "mono.faa",
+  "partition_sets": {
+    "three": [
+      {
+        "file": "partitions/three/part1.faa",
+        "id": "part1",
+        "protein_residues": 507,
+        "record_count": 22,
+        "record_ids": [
+          "MP_REF_00001_110",
+          "MP_REF_00004_111",
+          "MP_REF_00007_110",
+          "MP_REF_00010_131",
+          "MP_REF_00013_134",
+          "MP_REF_00016_137",
+          "MP_REF_00019_140",
+          "MP_REF_00022_143",
+          "MP_REF_00025_146",
+          "MP_REF_00028_149",
+          "MP_REF_00031_152",
+          "MP_REF_00034_110",
+          "MP_REF_00037_120",
+          "MP_REF_00040_210",
+          "MP_REF_00043_160",
+          "MP_REF_00046_163",
+          "MP_REF_00049_166",
+          "MP_REF_00052_169",
+          "MP_REF_00055_172",
+          "MP_REF_00058_175",
+          "MP_REF_00061_178",
+          "MP_REF_00064_181"
+        ]
+      },
+      {
+        "file": "partitions/three/part2.faa",
+        "id": "part2",
+        "protein_residues": 498,
+        "record_count": 22,
+        "record_ids": [
+          "MP_REF_00002_210",
+          "MP_REF_00005_112",
+          "MP_REF_00008_110",
+          "MP_REF_00011_132",
+          "MP_REF_00014_135",
+          "MP_REF_00017_138",
+          "MP_REF_00020_141",
+          "MP_REF_00023_144",
+          "MP_REF_00026_147",
+          "MP_REF_00029_150",
+          "MP_REF_00032_153",
+          "MP_REF_00035_120",
+          "MP_REF_00038_111",
+          "MP_REF_00041_110",
+          "MP_REF_00044_161",
+          "MP_REF_00047_164",
+          "MP_REF_00050_167",
+          "MP_REF_00053_170",
+          "MP_REF_00056_173",
+          "MP_REF_00059_176",
+          "MP_REF_00062_179",
+          "MP_REF_00065_182"
+        ]
+      },
+      {
+        "file": "partitions/three/part3.faa",
+        "id": "part3",
+        "protein_residues": 493,
+        "record_count": 22,
+        "record_ids": [
+          "MP_REF_00003_110",
+          "MP_REF_00006_210",
+          "MP_REF_00009_130",
+          "MP_REF_00012_133",
+          "MP_REF_00015_136",
+          "MP_REF_00018_139",
+          "MP_REF_00021_142",
+          "MP_REF_00024_145",
+          "MP_REF_00027_148",
+          "MP_REF_00030_151",
+          "MP_REF_00033_210",
+          "MP_REF_00036_120",
+          "MP_REF_00039_110",
+          "MP_REF_00042_210",
+          "MP_REF_00045_162",
+          "MP_REF_00048_165",
+          "MP_REF_00051_168",
+          "MP_REF_00054_171",
+          "MP_REF_00057_174",
+          "MP_REF_00060_177",
+          "MP_REF_00063_180",
+          "MP_REF_00066_210"
+        ]
+      }
+    ],
+    "three_alt": [
+      {
+        "file": "partitions/three_alt/part1.faa",
+        "id": "part1",
+        "protein_residues": 293,
+        "record_count": 10,
+        "record_ids": [
+          "MP_REF_00001_110",
+          "MP_REF_00003_110",
+          "MP_REF_00004_111",
+          "MP_REF_00005_112",
+          "MP_REF_00007_110",
+          "MP_REF_00008_110",
+          "MP_REF_00034_110",
+          "MP_REF_00038_111",
+          "MP_REF_00039_110",
+          "MP_REF_00041_110"
+        ]
+      },
+      {
+        "file": "partitions/three_alt/part2.faa",
+        "id": "part2",
+        "protein_residues": 1029,
+        "record_count": 50,
+        "record_ids": [
+          "MP_REF_00009_130",
+          "MP_REF_00010_131",
+          "MP_REF_00011_132",
+          "MP_REF_00012_133",
+          "MP_REF_00013_134",
+          "MP_REF_00014_135",
+          "MP_REF_00015_136",
+          "MP_REF_00016_137",
+          "MP_REF_00017_138",
+          "MP_REF_00018_139",
+          "MP_REF_00019_140",
+          "MP_REF_00020_141",
+          "MP_REF_00021_142",
+          "MP_REF_00022_143",
+          "MP_REF_00023_144",
+          "MP_REF_00024_145",
+          "MP_REF_00025_146",
+          "MP_REF_00026_147",
+          "MP_REF_00027_148",
+          "MP_REF_00028_149",
+          "MP_REF_00029_150",
+          "MP_REF_00030_151",
+          "MP_REF_00031_152",
+          "MP_REF_00032_153",
+          "MP_REF_00035_120",
+          "MP_REF_00036_120",
+          "MP_REF_00037_120",
+          "MP_REF_00043_160",
+          "MP_REF_00044_161",
+          "MP_REF_00045_162",
+          "MP_REF_00046_163",
+          "MP_REF_00047_164",
+          "MP_REF_00048_165",
+          "MP_REF_00049_166",
+          "MP_REF_00050_167",
+          "MP_REF_00051_168",
+          "MP_REF_00052_169",
+          "MP_REF_00053_170",
+          "MP_REF_00054_171",
+          "MP_REF_00055_172",
+          "MP_REF_00056_173",
+          "MP_REF_00057_174",
+          "MP_REF_00058_175",
+          "MP_REF_00059_176",
+          "MP_REF_00060_177",
+          "MP_REF_00061_178",
+          "MP_REF_00062_179",
+          "MP_REF_00063_180",
+          "MP_REF_00064_181",
+          "MP_REF_00065_182"
+        ]
+      },
+      {
+        "file": "partitions/three_alt/part3.faa",
+        "id": "part3",
+        "protein_residues": 176,
+        "record_count": 6,
+        "record_ids": [
+          "MP_REF_00002_210",
+          "MP_REF_00006_210",
+          "MP_REF_00033_210",
+          "MP_REF_00040_210",
+          "MP_REF_00042_210",
+          "MP_REF_00066_210"
+        ]
+      }
+    ],
+    "two": [
+      {
+        "file": "partitions/two/part1.faa",
+        "id": "part1",
+        "protein_residues": 713,
+        "record_count": 33,
+        "record_ids": [
+          "MP_REF_00001_110",
+          "MP_REF_00003_110",
+          "MP_REF_00005_112",
+          "MP_REF_00007_110",
+          "MP_REF_00009_130",
+          "MP_REF_00011_132",
+          "MP_REF_00013_134",
+          "MP_REF_00015_136",
+          "MP_REF_00017_138",
+          "MP_REF_00019_140",
+          "MP_REF_00021_142",
+          "MP_REF_00023_144",
+          "MP_REF_00025_146",
+          "MP_REF_00027_148",
+          "MP_REF_00029_150",
+          "MP_REF_00031_152",
+          "MP_REF_00033_210",
+          "MP_REF_00035_120",
+          "MP_REF_00037_120",
+          "MP_REF_00039_110",
+          "MP_REF_00041_110",
+          "MP_REF_00043_160",
+          "MP_REF_00045_162",
+          "MP_REF_00047_164",
+          "MP_REF_00049_166",
+          "MP_REF_00051_168",
+          "MP_REF_00053_170",
+          "MP_REF_00055_172",
+          "MP_REF_00057_174",
+          "MP_REF_00059_176",
+          "MP_REF_00061_178",
+          "MP_REF_00063_180",
+          "MP_REF_00065_182"
+        ]
+      },
+      {
+        "file": "partitions/two/part2.faa",
+        "id": "part2",
+        "protein_residues": 785,
+        "record_count": 33,
+        "record_ids": [
+          "MP_REF_00002_210",
+          "MP_REF_00004_111",
+          "MP_REF_00006_210",
+          "MP_REF_00008_110",
+          "MP_REF_00010_131",
+          "MP_REF_00012_133",
+          "MP_REF_00014_135",
+          "MP_REF_00016_137",
+          "MP_REF_00018_139",
+          "MP_REF_00020_141",
+          "MP_REF_00022_143",
+          "MP_REF_00024_145",
+          "MP_REF_00026_147",
+          "MP_REF_00028_149",
+          "MP_REF_00030_151",
+          "MP_REF_00032_153",
+          "MP_REF_00034_110",
+          "MP_REF_00036_120",
+          "MP_REF_00038_111",
+          "MP_REF_00040_210",
+          "MP_REF_00042_210",
+          "MP_REF_00044_161",
+          "MP_REF_00046_163",
+          "MP_REF_00048_165",
+          "MP_REF_00050_167",
+          "MP_REF_00052_169",
+          "MP_REF_00054_171",
+          "MP_REF_00056_173",
+          "MP_REF_00058_175",
+          "MP_REF_00060_177",
+          "MP_REF_00062_179",
+          "MP_REF_00064_181",
+          "MP_REF_00066_210"
+        ]
+      }
+    ]
+  },
+  "protein_residues": 1498,
+  "record_count": 66,
+  "reference_records": [
+    {
+      "id": "MP_REF_00001_110",
+      "label": "unique_a",
+      "length": 40,
+      "ordinal": 1,
+      "sequence": "WDNIHEGTSMRAQYCFPLVKCRMSGIKVTEADQYHLWPNF",
+      "sequence_sha256": "f530d2dd75b248070d2ad710d5b8787394d5f52b7d5400305e2e3bc2364de880",
+      "taxid": 110
+    },
+    {
+      "id": "MP_REF_00002_210",
+      "label": "unique_b",
+      "length": 40,
+      "ordinal": 2,
+      "sequence": "DKVHMINACWERYLPQFSTGHIEQCTRKMVFLPANWYSGD",
+      "sequence_sha256": "ab0ec83e206ead4f54dc246ae737334a16e61e01cd889be8fdc0592e7f3a383e",
+      "taxid": 210
+    },
+    {
+      "id": "MP_REF_00003_110",
+      "label": "sibling_tie_a",
+      "length": 24,
+      "ordinal": 3,
+      "sequence": "CPTQMHDFLWIEYSRGKANVMPCN",
+      "sequence_sha256": "36dc6cfc0c28a6a6891cef033d05b8dbafff2cf35e83847013d84f85bb51cb57",
+      "taxid": 110
+    },
+    {
+      "id": "MP_REF_00004_111",
+      "label": "sibling_tie_b",
+      "length": 24,
+      "ordinal": 4,
+      "sequence": "CPTQMHDFLWIEYSRGKANVMPCN",
+      "sequence_sha256": "36dc6cfc0c28a6a6891cef033d05b8dbafff2cf35e83847013d84f85bb51cb57",
+      "taxid": 111
+    },
+    {
+      "id": "MP_REF_00005_112",
+      "label": "cross_branch_tie_a",
+      "length": 25,
+      "ordinal": 5,
+      "sequence": "VSPYALMNECQFTGHRIKWDTCVHE",
+      "sequence_sha256": "d12c715190f0ebac551c8248473b74f91ece05eaca01541247b9afb5eb82ff28",
+      "taxid": 112
+    },
+    {
+      "id": "MP_REF_00006_210",
+      "label": "cross_branch_tie_b",
+      "length": 25,
+      "ordinal": 6,
+      "sequence": "VSPYALMNECQFTGHRIKWDTCVHE",
+      "sequence_sha256": "d12c715190f0ebac551c8248473b74f91ece05eaca01541247b9afb5eb82ff28",
+      "taxid": 210
+    },
+    {
+      "id": "MP_REF_00007_110",
+      "label": "same_taxon_duplicate_1",
+      "length": 26,
+      "ordinal": 7,
+      "sequence": "WVLPKNMEQCRFHIGTDYASSGHDNK",
+      "sequence_sha256": "2b0373626c36c035c4b81fd0b87ae1ac4bbddbaa91e18846eb7ce8e41ddbfa63",
+      "taxid": 110
+    },
+    {
+      "id": "MP_REF_00008_110",
+      "label": "same_taxon_duplicate_2",
+      "length": 26,
+      "ordinal": 8,
+      "sequence": "WVLPKNMEQCRFHIGTDYASSGHDNK",
+      "sequence_sha256": "2b0373626c36c035c4b81fd0b87ae1ac4bbddbaa91e18846eb7ce8e41ddbfa63",
+      "taxid": 110
+    },
+    {
+      "id": "MP_REF_00009_130",
+      "label": "many_taxa_branch_a_0",
+      "length": 27,
+      "ordinal": 9,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 130
+    },
+    {
+      "id": "MP_REF_00010_131",
+      "label": "many_taxa_branch_a_1",
+      "length": 27,
+      "ordinal": 10,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 131
+    },
+    {
+      "id": "MP_REF_00011_132",
+      "label": "many_taxa_branch_a_2",
+      "length": 27,
+      "ordinal": 11,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 132
+    },
+    {
+      "id": "MP_REF_00012_133",
+      "label": "many_taxa_branch_a_3",
+      "length": 27,
+      "ordinal": 12,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 133
+    },
+    {
+      "id": "MP_REF_00013_134",
+      "label": "many_taxa_branch_a_4",
+      "length": 27,
+      "ordinal": 13,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 134
+    },
+    {
+      "id": "MP_REF_00014_135",
+      "label": "many_taxa_branch_a_5",
+      "length": 27,
+      "ordinal": 14,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 135
+    },
+    {
+      "id": "MP_REF_00015_136",
+      "label": "many_taxa_branch_a_6",
+      "length": 27,
+      "ordinal": 15,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 136
+    },
+    {
+      "id": "MP_REF_00016_137",
+      "label": "many_taxa_branch_a_7",
+      "length": 27,
+      "ordinal": 16,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 137
+    },
+    {
+      "id": "MP_REF_00017_138",
+      "label": "many_taxa_branch_a_8",
+      "length": 27,
+      "ordinal": 17,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 138
+    },
+    {
+      "id": "MP_REF_00018_139",
+      "label": "many_taxa_branch_a_9",
+      "length": 27,
+      "ordinal": 18,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 139
+    },
+    {
+      "id": "MP_REF_00019_140",
+      "label": "many_taxa_branch_a_10",
+      "length": 27,
+      "ordinal": 19,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 140
+    },
+    {
+      "id": "MP_REF_00020_141",
+      "label": "many_taxa_branch_a_11",
+      "length": 27,
+      "ordinal": 20,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 141
+    },
+    {
+      "id": "MP_REF_00021_142",
+      "label": "many_taxa_branch_a_12",
+      "length": 27,
+      "ordinal": 21,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 142
+    },
+    {
+      "id": "MP_REF_00022_143",
+      "label": "many_taxa_branch_a_13",
+      "length": 27,
+      "ordinal": 22,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 143
+    },
+    {
+      "id": "MP_REF_00023_144",
+      "label": "many_taxa_branch_a_14",
+      "length": 27,
+      "ordinal": 23,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 144
+    },
+    {
+      "id": "MP_REF_00024_145",
+      "label": "many_taxa_branch_a_15",
+      "length": 27,
+      "ordinal": 24,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 145
+    },
+    {
+      "id": "MP_REF_00025_146",
+      "label": "many_taxa_branch_a_16",
+      "length": 27,
+      "ordinal": 25,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 146
+    },
+    {
+      "id": "MP_REF_00026_147",
+      "label": "many_taxa_branch_a_17",
+      "length": 27,
+      "ordinal": 26,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 147
+    },
+    {
+      "id": "MP_REF_00027_148",
+      "label": "many_taxa_branch_a_18",
+      "length": 27,
+      "ordinal": 27,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 148
+    },
+    {
+      "id": "MP_REF_00028_149",
+      "label": "many_taxa_branch_a_19",
+      "length": 27,
+      "ordinal": 28,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 149
+    },
+    {
+      "id": "MP_REF_00029_150",
+      "label": "many_taxa_branch_a_20",
+      "length": 27,
+      "ordinal": 29,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 150
+    },
+    {
+      "id": "MP_REF_00030_151",
+      "label": "many_taxa_branch_a_21",
+      "length": 27,
+      "ordinal": 30,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 151
+    },
+    {
+      "id": "MP_REF_00031_152",
+      "label": "many_taxa_branch_a_22",
+      "length": 27,
+      "ordinal": 31,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 152
+    },
+    {
+      "id": "MP_REF_00032_153",
+      "label": "many_taxa_branch_a_23",
+      "length": 27,
+      "ordinal": 32,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 153
+    },
+    {
+      "id": "MP_REF_00033_210",
+      "label": "many_taxa_branch_b_outlier",
+      "length": 27,
+      "ordinal": 33,
+      "sequence": "RVGTWYQSICEMPFDHNLKADTQYCWL",
+      "sequence_sha256": "9673110d2c66b70fa0541c51c3dceb7e902822a0f051550eed391f890af9f012",
+      "taxid": 210
+    },
+    {
+      "id": "MP_REF_00034_110",
+      "label": "seg_poly_a",
+      "length": 40,
+      "ordinal": 34,
+      "sequence": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "sequence_sha256": "f0a2fb80ac0699075fb6c7b0ee2bcc204a1d909ee3149571216ec9cc1d4b9f8e",
+      "taxid": 110
+    },
+    {
+      "id": "MP_REF_00035_120",
+      "label": "greedy_score_64",
+      "length": 12,
+      "ordinal": 35,
+      "sequence": "ETYFMDAGPKIL",
+      "sequence_sha256": "7e957881bb89a41a9d59c126cd1c5eb1441bd31215fd4863afa4e1a6bad5e128",
+      "taxid": 120
+    },
+    {
+      "id": "MP_REF_00036_120",
+      "label": "greedy_score_65",
+      "length": 12,
+      "ordinal": 36,
+      "sequence": "SLKCETIHAMYR",
+      "sequence_sha256": "3185db45bf768f77a04d08e4d8f8f633abeaf14a1028093b74c77fae3fddde55",
+      "taxid": 120
+    },
+    {
+      "id": "MP_REF_00037_120",
+      "label": "greedy_score_66",
+      "length": 12,
+      "ordinal": 37,
+      "sequence": "EHKLAQMGSFTC",
+      "sequence_sha256": "69da6a58a679d9672b1e460cd2c0fdca7c6afd0b9f6542bb01c45a96493ba553",
+      "taxid": 120
+    },
+    {
+      "id": "MP_REF_00038_111",
+      "label": "greedy_mismatch_reference",
+      "length": 45,
+      "ordinal": 38,
+      "sequence": "LMPKNFEVTWRGSYDAQCIHCRTNPLVKEAHDISYGWQMFMWIDC",
+      "sequence_sha256": "0c8fbfbf9b6cc552be2a002134aa1dfe2e85f80ed054729e467623d69aa4c245",
+      "taxid": 111
+    },
+    {
+      "id": "MP_REF_00039_110",
+      "label": "mem_shadow_suffix_29",
+      "length": 29,
+      "ordinal": 39,
+      "sequence": "GLFVQDKPSMCETAIRYWHPIDHKCTAYW",
+      "sequence_sha256": "865f8107d3675f033e91c044e2acaf0405205590512440ea58824f2ae9b495e3",
+      "taxid": 110
+    },
+    {
+      "id": "MP_REF_00040_210",
+      "label": "mem_shadow_prefix_29",
+      "length": 29,
+      "ordinal": 40,
+      "sequence": "NGLFVQDKPSMCETAIRYWHPIDHKCTAY",
+      "sequence_sha256": "804509f73f2939da80200b3ce3a7bf1f2975d68cd986d7df4b995d12a7694abb",
+      "taxid": 210
+    },
+    {
+      "id": "MP_REF_00041_110",
+      "label": "greedy_shadow_suffix_14",
+      "length": 14,
+      "ordinal": 41,
+      "sequence": "DPYITEIHACKFQM",
+      "sequence_sha256": "7ead5bf84da125d901b27708349f0c2f52b2adc942b28cb60ebc3a479c419c1c",
+      "taxid": 110
+    },
+    {
+      "id": "MP_REF_00042_210",
+      "label": "greedy_shadow_mismatch_before_suffix_7",
+      "length": 40,
+      "ordinal": 42,
+      "sequence": "DSVAEKLIGHRFWMQNCPTYLGNSRWDPYITEVHACKFQM",
+      "sequence_sha256": "8bd663d12f90ea4eb5699ea0149294ddd29e70650a5d753bf49076dc29b6b174",
+      "taxid": 210
+    },
+    {
+      "id": "MP_REF_00043_160",
+      "label": "greedy_equal_si_0",
+      "length": 15,
+      "ordinal": 43,
+      "sequence": "PTGVQDFMYISHLCR",
+      "sequence_sha256": "a84491c5192214399c3d42e528c41baa5d9173d83870276d552e346ada2c8131",
+      "taxid": 160
+    },
+    {
+      "id": "MP_REF_00044_161",
+      "label": "greedy_equal_si_1",
+      "length": 15,
+      "ordinal": 44,
+      "sequence": "VPFLKEYRIWDHSAQ",
+      "sequence_sha256": "e6572a02daea4a81bb4cd6971d2f2e206a64d0313c5c2b40fddb4fb1ae81cce1",
+      "taxid": 161
+    },
+    {
+      "id": "MP_REF_00045_162",
+      "label": "greedy_equal_si_2",
+      "length": 15,
+      "ordinal": 45,
+      "sequence": "DSYGAHEVTRQMIWF",
+      "sequence_sha256": "1e67ba75b145fe360fc7f576115b020361429c2d6479ee5cb6ea05e056108290",
+      "taxid": 162
+    },
+    {
+      "id": "MP_REF_00046_163",
+      "label": "greedy_equal_si_3",
+      "length": 15,
+      "ordinal": 46,
+      "sequence": "FAWTVPEKQDMLHIG",
+      "sequence_sha256": "288e0071378a819f8904caf95eb602258ca14e66cc8c331ded9f6ce7f88d5f9e",
+      "taxid": 163
+    },
+    {
+      "id": "MP_REF_00047_164",
+      "label": "greedy_equal_si_4",
+      "length": 15,
+      "ordinal": 47,
+      "sequence": "DHIRGSFEKPMCAYV",
+      "sequence_sha256": "df8c2d9c888b4d23dc1a9976b010ea94266443a5fe9b58bdd3cff28b0214bcc2",
+      "taxid": 164
+    },
+    {
+      "id": "MP_REF_00048_165",
+      "label": "greedy_equal_si_5",
+      "length": 15,
+      "ordinal": 48,
+      "sequence": "EGSQAWKTPLNYDIF",
+      "sequence_sha256": "69b0637a26bfe65148691ebc12172494aa2edb3492a6f6e82fc530d92c3d7aea",
+      "taxid": 165
+    },
+    {
+      "id": "MP_REF_00049_166",
+      "label": "greedy_equal_si_6",
+      "length": 15,
+      "ordinal": 49,
+      "sequence": "GMFNDKIACLETSQW",
+      "sequence_sha256": "feeded8540826c23e97e4984ec95571363686d4fded6648611997938b904cb0e",
+      "taxid": 166
+    },
+    {
+      "id": "MP_REF_00050_167",
+      "label": "greedy_equal_si_7",
+      "length": 15,
+      "ordinal": 50,
+      "sequence": "LAGHMDECRIPSKYF",
+      "sequence_sha256": "b46a269cb282e48a3f60be62ac1e8fb9fe6f0e9cf73e62e7a02ec0bb256754d7",
+      "taxid": 167
+    },
+    {
+      "id": "MP_REF_00051_168",
+      "label": "greedy_equal_si_8",
+      "length": 15,
+      "ordinal": 51,
+      "sequence": "CYESWIDMGKVARLN",
+      "sequence_sha256": "4869d7f368f98d2999b199663d46a197280edeb8050b3a575b9481e5fdb2812a",
+      "taxid": 168
+    },
+    {
+      "id": "MP_REF_00052_169",
+      "label": "greedy_equal_si_9",
+      "length": 15,
+      "ordinal": 52,
+      "sequence": "ADQVCEGNTWLIKSY",
+      "sequence_sha256": "5dcc1f86f4a478d118fc6b5deeb10b6ac77d614b1337288aaa8ec1a0f657b1f8",
+      "taxid": 169
+    },
+    {
+      "id": "MP_REF_00053_170",
+      "label": "greedy_equal_si_10",
+      "length": 15,
+      "ordinal": 53,
+      "sequence": "NQDVHIALWPESMRY",
+      "sequence_sha256": "6716e445add88491b5bf23b9864ee261ac8da63097bdabfae71602f16bb6549c",
+      "taxid": 170
+    },
+    {
+      "id": "MP_REF_00054_171",
+      "label": "greedy_equal_si_11",
+      "length": 15,
+      "ordinal": 54,
+      "sequence": "MKFWSPQRGDEYLTA",
+      "sequence_sha256": "4f0c72745a74ebeb4a7206a89d56f50526b1780c21d2600d1a26402de2b0874b",
+      "taxid": 171
+    },
+    {
+      "id": "MP_REF_00055_172",
+      "label": "greedy_equal_si_12",
+      "length": 15,
+      "ordinal": 55,
+      "sequence": "KASWNVQRGFITMDC",
+      "sequence_sha256": "1722edc5316bc9a67675e36e2643cd0732de02970c9b63b74055829b9121e313",
+      "taxid": 172
+    },
+    {
+      "id": "MP_REF_00056_173",
+      "label": "greedy_equal_si_13",
+      "length": 15,
+      "ordinal": 56,
+      "sequence": "PTHMGDYLRAFSQIC",
+      "sequence_sha256": "0e683d872d613b082e46d1954f2bf08dd526c6dd09fd4d783d76854bd0624cb3",
+      "taxid": 173
+    },
+    {
+      "id": "MP_REF_00057_174",
+      "label": "greedy_equal_si_14",
+      "length": 15,
+      "ordinal": 57,
+      "sequence": "KNESIQGVHYRWPAL",
+      "sequence_sha256": "3dce555542994466b368179f82d8d06bf68095128e02f1c95d61944a1a49a8b1",
+      "taxid": 174
+    },
+    {
+      "id": "MP_REF_00058_175",
+      "label": "greedy_equal_si_15",
+      "length": 15,
+      "ordinal": 58,
+      "sequence": "LSCVNGYQDHPKTEA",
+      "sequence_sha256": "a5aa2ee1bbe004ab0cc7955d4025c5a89ecf1633d97ce02612d9fc693a89b492",
+      "taxid": 175
+    },
+    {
+      "id": "MP_REF_00059_176",
+      "label": "greedy_equal_si_16",
+      "length": 15,
+      "ordinal": 59,
+      "sequence": "RDEQCYTKVMPASGH",
+      "sequence_sha256": "f164b5415a63a852ef582b9ee7e8aa03406d23d89283029a2d1bdaac56164a81",
+      "taxid": 176
+    },
+    {
+      "id": "MP_REF_00060_177",
+      "label": "greedy_equal_si_17",
+      "length": 15,
+      "ordinal": 60,
+      "sequence": "DTVYAFIGQCEHLKP",
+      "sequence_sha256": "17c822b757db3181a6bcfd90753c777a1100949571d1a3a4be47d8c3d6e9f032",
+      "taxid": 177
+    },
+    {
+      "id": "MP_REF_00061_178",
+      "label": "greedy_equal_si_18",
+      "length": 15,
+      "ordinal": 61,
+      "sequence": "MYLGFNTKHCDAQEI",
+      "sequence_sha256": "fb8a8c1ceb5ea324ad4c40c2dd1b8010aa5d97e62d044e86f20bc03d6b43fe58",
+      "taxid": 178
+    },
+    {
+      "id": "MP_REF_00062_179",
+      "label": "greedy_equal_si_19",
+      "length": 15,
+      "ordinal": 62,
+      "sequence": "GASNLTHMKWDQEFR",
+      "sequence_sha256": "bbdc49fb1332504d2a87130bb3e5c48491139a7c719c7bf13ffea33553ec17f3",
+      "taxid": 179
+    },
+    {
+      "id": "MP_REF_00063_180",
+      "label": "greedy_equal_si_20",
+      "length": 15,
+      "ordinal": 63,
+      "sequence": "QETRAKYDFLPHMSC",
+      "sequence_sha256": "fa66c8e4c4f68805a2722b0f02976f631e95ffad868b2cafe3ea0f98bbf8010c",
+      "taxid": 180
+    },
+    {
+      "id": "MP_REF_00064_181",
+      "label": "greedy_equal_si_21",
+      "length": 15,
+      "ordinal": 64,
+      "sequence": "GKMVECLAWYFSRIN",
+      "sequence_sha256": "078a0508ba54e450d048af6076941361eec8c8bbbc48e10466d5e10fe1eb81f5",
+      "taxid": 181
+    },
+    {
+      "id": "MP_REF_00065_182",
+      "label": "greedy_equal_si_22",
+      "length": 15,
+      "ordinal": 65,
+      "sequence": "GPEVTDNWISMFKYA",
+      "sequence_sha256": "cfff8c0ee9ed91e84e50dd82a9081e2666688d7b33371070de0f69c30b9b1521",
+      "taxid": 182
+    },
+    {
+      "id": "MP_REF_00066_210",
+      "label": "greedy_equal_si_23",
+      "length": 15,
+      "ordinal": 66,
+      "sequence": "MNVCGDQAIHPTFKE",
+      "sequence_sha256": "19fd4e2b96576b9df7f1364b36765bdbecb43b9358ba48a9c7269dfd892fb6c1",
+      "taxid": 210
+    }
+  ],
+  "schema_version": 1,
+  "seed": 20261005,
+  "synthetic_only": true,
+  "taxonomy": "nodes.dmp",
+  "upstream": {
+    "commit": "a36cd21d1c04d17a4f7e3744c17e8e8508e69e3b",
+    "tag": "v1.10.3",
+    "version": "1.10.3"
+  }
+}

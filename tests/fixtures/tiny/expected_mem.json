@@ -1,0 +1,216 @@
+{
+  "cases": [
+    {
+      "id": "MP_S_00000001",
+      "input": "single",
+      "label": "unique_a_full",
+      "metric": 40,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000002",
+      "input": "single",
+      "label": "unique_b_full_last_part",
+      "metric": 40,
+      "status": "C",
+      "taxid": 210
+    },
+    {
+      "id": "MP_S_00000003",
+      "input": "single",
+      "label": "reverse_complement",
+      "metric": 40,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000004",
+      "input": "single",
+      "label": "mem_length_10",
+      "metric": null,
+      "status": "U",
+      "taxid": 0
+    },
+    {
+      "id": "MP_S_00000005",
+      "input": "single",
+      "label": "mem_length_11",
+      "metric": 11,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000006",
+      "input": "single",
+      "label": "mem_length_12",
+      "metric": 12,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000007",
+      "input": "single",
+      "label": "short_input_2nt",
+      "metric": null,
+      "status": "U",
+      "taxid": 0
+    },
+    {
+      "id": "MP_S_00000008",
+      "input": "single",
+      "label": "all_ambiguous_no_hit",
+      "metric": null,
+      "status": "U",
+      "taxid": 0
+    },
+    {
+      "id": "MP_S_00000009",
+      "input": "single",
+      "label": "stop_split",
+      "metric": 14,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000010",
+      "input": "single",
+      "label": "ambiguous_split",
+      "metric": 14,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000011",
+      "input": "single",
+      "label": "duplicate_source_a",
+      "metric": 40,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000012",
+      "input": "single",
+      "label": "duplicate_source_b",
+      "metric": 40,
+      "status": "C",
+      "taxid": 210
+    },
+    {
+      "id": "MP_S_00000013",
+      "input": "single",
+      "label": "sibling_taxon_tie",
+      "metric": 24,
+      "status": "C",
+      "taxid": 100
+    },
+    {
+      "id": "MP_S_00000014",
+      "input": "single",
+      "label": "cross_branch_tie",
+      "metric": 25,
+      "status": "C",
+      "taxid": 1
+    },
+    {
+      "id": "MP_S_00000015",
+      "input": "single",
+      "label": "same_taxon_reference_multiplicity",
+      "metric": 26,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_S_00000017",
+      "input": "single",
+      "label": "seg_low_complexity",
+      "metric": null,
+      "status": "U",
+      "taxid": 0
+    },
+    {
+      "id": "MP_P_00000001",
+      "input": "paired",
+      "label": "pair_equal_conflict",
+      "metric": 24,
+      "status": "C",
+      "taxid": 1
+    },
+    {
+      "id": "MP_P_00000002",
+      "input": "paired",
+      "label": "pair_longer_side_wins",
+      "metric": 25,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_P_00000003",
+      "input": "paired",
+      "label": "pair_one_short",
+      "metric": 40,
+      "status": "C",
+      "taxid": 210
+    },
+    {
+      "id": "MP_P_00000004",
+      "input": "paired",
+      "label": "pair_both_short",
+      "metric": null,
+      "status": "U",
+      "taxid": 0
+    },
+    {
+      "id": "MP_P_00000005",
+      "input": "paired",
+      "label": "pair_same_taxon",
+      "metric": 23,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_P_00000006",
+      "input": "paired",
+      "label": "pair_no_hit",
+      "metric": null,
+      "status": "U",
+      "taxid": 0
+    },
+    {
+      "id": "MP_P_00000007",
+      "input": "paired",
+      "label": "pair_tied_reference",
+      "metric": 24,
+      "status": "C",
+      "taxid": 100
+    },
+    {
+      "id": "MP_P_00000008",
+      "input": "paired",
+      "label": "pair_duplicate_a",
+      "metric": 40,
+      "status": "C",
+      "taxid": 110
+    },
+    {
+      "id": "MP_P_00000009",
+      "input": "paired",
+      "label": "pair_duplicate_b",
+      "metric": 40,
+      "status": "C",
+      "taxid": 210
+    }
+  ],
+  "excluded_adversaries": [
+    "mem_start1_equal_prefix_shadow",
+    "many_taxa_25_internal_lca_limit",
+    "greedy_seed_shadowing",
+    "greedy_more_than20_equal_si"
+  ],
+  "method": "Manually selected exact-match cases; expected values are not copied from Kaiju or reducer output.",
+  "profile": {
+    "SEG": true,
+    "min_fragment_length": 11,
+    "mode": "mem"
+  }
+}

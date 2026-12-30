@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "purpose": "MetaCleaner checks (tests/runtime/check_metacleaner_bee.py); not shipped in the ZIP",
+  "downloaded": "2026-11-21, with the owner's consent; the copies are kept outside the repository",
+  "files": {
+    "GCF_003254395.2_Amel_HAv3.1_genomic.fna.gz": {
+      "what": "Apis mellifera, assembly Amel_HAv3.1, NCBI RefSeq GCF_003254395.2, whole genome FASTA",
+      "url": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/003/254/395/GCF_003254395.2_Amel_HAv3.1/GCF_003254395.2_Amel_HAv3.1_genomic.fna.gz",
+      "size_bytes": 69726867,
+      "md5_ncbi": "2e53aa9ba7040a7b8cad2383faa58fa3",
+      "sha256": "00b426d4afe365046312e46c3c1e8cdb6a8478f5241db8522e6f0d5467067466"
+    },
+    "NC_001422.1_phiX174.fna": {
+      "what": "Escherichia phage phiX174, complete genome (5 386 bp); its sequence is in src/metapool/cleaner/phix.py",
+      "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=NC_001422.1&rettype=fasta&retmode=text",
+      "size_bytes": 5520,
+      "sha256": "caa155c83967cc080f4f188f14f1f28c18d77448e87c3d00d3579ed348f4de2a",
+      "sequence_sha256": "97038c7e1edea2297667d7f0426ba942b322c74cb30e072ec66ba47f9c0448d0"
+    }
+  }
+}

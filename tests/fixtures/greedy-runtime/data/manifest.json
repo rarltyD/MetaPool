@@ -1,0 +1,197 @@
+{
+  "adversaries": [
+    {
+      "input": "extra_single",
+      "label": "duplicate_protein_identical",
+      "ordinal": 1
+    },
+    {
+      "input": "extra_single",
+      "label": "duplicate_protein_different",
+      "ordinal": 2
+    },
+    {
+      "input": "extra_single",
+      "label": "duplicate_read_reverse",
+      "ordinal": 3
+    },
+    {
+      "input": "extra_single",
+      "label": "taxid_outlier_21st",
+      "ordinal": 4
+    },
+    {
+      "input": "extra_single",
+      "label": "taxid_outlier_22nd",
+      "ordinal": 5
+    },
+    {
+      "input": "extra_single",
+      "label": "duplicate_suffix_taxid_limit",
+      "ordinal": 6
+    },
+    {
+      "input": "extra_single",
+      "label": "lazy_seg_parent",
+      "ordinal": 7
+    },
+    {
+      "input": "extra_single",
+      "label": "lazy_seg_parent_with_mismatch",
+      "ordinal": 8
+    },
+    {
+      "input": "extra_single",
+      "label": "seed6_without_extension",
+      "ordinal": 9
+    },
+    {
+      "input": "extra_single",
+      "label": "seed7_without_extension",
+      "ordinal": 10
+    },
+    {
+      "input": "extra_single",
+      "label": "length10_high_score",
+      "ordinal": 11
+    },
+    {
+      "input": "extra_single",
+      "label": "length11_high_score",
+      "ordinal": 12
+    },
+    {
+      "input": "extra_single",
+      "label": "zero_translatable",
+      "ordinal": 13
+    },
+    {
+      "input": "extra_single",
+      "label": "short_two_nt",
+      "ordinal": 14
+    },
+    {
+      "input": "extra_single",
+      "label": "lowercase_input",
+      "ordinal": 15
+    }
+  ],
+  "boundary": {
+    "paired_lengths_nt": [
+      37,
+      60691
+    ],
+    "paired_query_length": 20242.666666666664,
+    "single_query_length": 20242,
+    "target_score": 65
+  },
+  "description": "Additional Greedy/ordinal adversaries; expected classifications come from pinned upstream controls",
+  "duplicate_protein_header": "DUPLICATE_110",
+  "extra_protein_records": 73,
+  "files": {
+    "boundary_pairs_1.fna": {
+      "bytes": 53,
+      "sha256": "5c0c82d98d3ee23d95bb0eb71683a87d316217d4763f1832bcc13d8a84e3e38f"
+    },
+    "boundary_pairs_2.fna": {
+      "bytes": 60707,
+      "sha256": "6d1b3ffcbbc5a3703a83d70133a5c3b0bc15d9a3e1284e4bde14a48ec65caa49"
+    },
+    "boundary_single.fna": {
+      "bytes": 60744,
+      "sha256": "79077e14a661667d17a4dc6fbde56051c9ba4d7e99edf35169f90c0778131a0c"
+    },
+    "extra_pairs_1.fna": {
+      "bytes": 721,
+      "sha256": "2f66e75903a22bce52756b973a7f87554f2d271f01521cd7fec3e98360ea46e2"
+    },
+    "extra_pairs_2.fna": {
+      "bytes": 509,
+      "sha256": "10e2af8b20767cff96133197e987be2e6e6f0d29926528978dd687824183aadd"
+    },
+    "extra_reads.fna": {
+      "bytes": 1977,
+      "sha256": "47f05079a1f52fb0d5281a80e02bb69400a7a83310e9670ff713d170711dc698"
+    },
+    "mono.faa": {
+      "bytes": 7107,
+      "sha256": "557b8067a0c64cb88e42108a6115eeb7e9696278df6ce0aff6b9cdc6fcbe85bb"
+    },
+    "names.dmp": {
+      "bytes": 2846,
+      "sha256": "ff80b3285517a3c12ba27088cbcb774eb5e62e8d899003687936d697fabb6bce"
+    },
+    "nodes.dmp": {
+      "bytes": 1299,
+      "sha256": "61d5f2a2a407f3062fab5446443dcf002731016593f85156b1a11402a23ab568"
+    },
+    "pairs_source_1.fna": {
+      "bytes": 1175,
+      "sha256": "045c2e1dc88bee34eb8be08203c43c3fe9c6ea144f039c4bceb83804f1edb299"
+    },
+    "pairs_source_2.fna": {
+      "bytes": 3091,
+      "sha256": "05499c8f2d9681edfb99de920cc1605d226e92b085529129db4c307cde513627"
+    },
+    "reads_source.fna": {
+      "bytes": 171731,
+      "sha256": "c1b79c48c85315516fe98387cb14d2537c1a33f41bda511c9e07b4e1c9fa2fbe"
+    }
+  },
+  "generator_sha256": "ea247e65c6b82ea8c040ecc3c8213a9b527ae0421b1d42be2fc0b33c7ebcb2cd",
+  "inputs": {
+    "boundary_paired": {
+      "count": 1,
+      "file1": "boundary_pairs_1.fna",
+      "file2": "boundary_pairs_2.fna"
+    },
+    "boundary_single": {
+      "count": 1,
+      "file1": "boundary_single.fna"
+    },
+    "extra_paired": {
+      "count": 6,
+      "file1": "extra_pairs_1.fna",
+      "file2": "extra_pairs_2.fna"
+    },
+    "extra_single": {
+      "count": 15,
+      "file1": "extra_reads.fna"
+    },
+    "tiny_paired": {
+      "count": 10,
+      "file1": "pairs_source_1.fna",
+      "file2": "pairs_source_2.fna"
+    },
+    "tiny_single": {
+      "count": 27,
+      "file1": "reads_source.fna"
+    }
+  },
+  "protein_residues": 4087,
+  "record_count": 139,
+  "schema_version": 1,
+  "source_files": {
+    "expected_mem.json": "2849bd380b8441d871142383a7be1b5bb3e1e84b089d3351ed73320d4c7f6e29",
+    "mono.faa": "00d7ca811bac7fe064739d3752a1a8c0360f8c72e93f79c70333869671cacd4c",
+    "names.dmp": "ff80b3285517a3c12ba27088cbcb774eb5e62e8d899003687936d697fabb6bce",
+    "nodes.dmp": "61d5f2a2a407f3062fab5446443dcf002731016593f85156b1a11402a23ab568",
+    "objects.json": "f970f81cb2bafdd51bcb2b710aae6c221eaac2bb4c97a271c543f75775bfd4ae",
+    "pairs_1.fna": "4b924bbe8c2017a22d3c538e354a93f65663b2670d0a1ddcecf9adee9cac9567",
+    "pairs_2.fna": "2deaedbaca85f16288e706ef94d109f7374e1b772a8a8f570de20997258acd00",
+    "pairs_source_1.fna": "045c2e1dc88bee34eb8be08203c43c3fe9c6ea144f039c4bceb83804f1edb299",
+    "pairs_source_2.fna": "05499c8f2d9681edfb99de920cc1605d226e92b085529129db4c307cde513627",
+    "partitions/three/part1.faa": "971bff9742eb60c7dc52504fdbaefb51f36d0ae60f9891aaadb58f3dc196ea2b",
+    "partitions/three/part2.faa": "2bfdce6233c1a4ced47a37705aea2d97cd2394459381cb56c526b27172985b4b",
+    "partitions/three/part3.faa": "1382601aa133cccb0b7d7ee64b89637a2b1561aa15a18d0c507f16b1fae9634c",
+    "partitions/three_alt/part1.faa": "7b841bc69bf9a1b6613c1cf51a988b05ca9da8b8dda92715738ed621fbdaa5fd",
+    "partitions/three_alt/part2.faa": "784d7b4a901acfa3632ef4de04ace0849ab1265bc9550b3fef10687d3aa7f8f5",
+    "partitions/three_alt/part3.faa": "a2421dea055d9babad53cfc6c9d4c31bed0bd05f72bdf03910c0fd6f1050bb7d",
+    "partitions/two/part1.faa": "76f89a8f47d95543d1fec154239bc3b9fe1e2f2941c5fdce7c1e3cbf61216fa6",
+    "partitions/two/part2.faa": "607a97d8bd1da0970d4d887cbc9b0850dc5dcb3753f07f57d8a2c6f594e17d69",
+    "reads.fna": "e11cf77fa9f31b7ed47954c7225efaa96f407de40caea08c8819be04965d94d2",
+    "reads_source.fna": "c1b79c48c85315516fe98387cb14d2537c1a33f41bda511c9e07b4e1c9fa2fbe"
+  },
+  "synthetic_only": true,
+  "tiny_manifest_sha256": "24a0b11c3fe79a32829a6c6ecfcceb456aa7156978c0f5052412a37257eda2c4"
+}

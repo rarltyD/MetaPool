@@ -1,0 +1,4 @@
+#!/bin/bash
+# Build the RefSeq viral database (docs/viruses_build.md)
+. "$(dirname "$(readlink -f "$0")")/../scripts/linux/environment.sh"
+cd "$HERE" && exec "$PYTHON" -B scripts/build_viruses.py --runtime "$RUNTIME" "$@"

@@ -1,0 +1,652 @@
+--- a/src/ConsumerThread.cpp
++++ b/src/ConsumerThread.cpp
+@@ -2,6 +2,8 @@
+  * Kaiju is licensed under the GPLv3, see the file LICENSE. */
+ 
+ #include "ConsumerThread.hpp"
++
++extern bool kaiju_greedy_queue_export; // readonly before worker threads
+ 
+ ConsumerThread::ConsumerThread(ProducerConsumerQueue<ReadItem*>* workQueue, Config * config) {
+ 
+@@ -711,6 +713,38 @@
+ 
+ 		if(config->debug) std::cerr << fragments.size()  << " fragments found in the read."<< "\n";
+ 
++if (kaiju_greedy_queue_export) {
++    // Preserve raw parent order. SEG is lazy in stock Kaiju, so flattening the
++    // final SEG fragments now would alter tie order with mismatch variants.
++    output.precision(17);
++    output << "Q\t" << item->name << "\t" << query_len << "\n";
++    for (auto entry : blosum_subst) {
++        output << "D\t" << item->name << "\t" << entry.first << "\t" << (int)blosum62diag[aa2int[(uint8_t)entry.first]] << "\n";
++        output << "B\t" << item->name << "\t" << entry.first;
++        for (auto alternative : entry.second)
++            output << "\t" << alternative << ":" << (int)b62[aa2int[(uint8_t)entry.first]][aa2int[(uint8_t)alternative]];
++        output << "\n";
++    }
++    unsigned int fragment_no = 0;
++    for (auto entry : fragments) {
++        Fragment * f = entry.second;
++        output << "F\t" << item->name << "\t" << fragment_no << "\t" << entry.first << "\t" << f->seq << "\n";
++        if(config->SEG) {
++            std::string convertedseq = f->seq;
++            for(size_t i=0; i<convertedseq.length(); ++i) convertedseq[i] = AMINOACID_TO_NCBISTDAA[(int)convertedseq[i]];
++            BlastSeqLoc *seg_locs = NULL;
++            SeqBufferSeg((Uint1*)convertedseq.data(), (Int4)convertedseq.length(), 0, config->blast_seg_params, &seg_locs);
++            for (BlastSeqLoc *loc=seg_locs; loc; loc=loc->next)
++                output << "M\t" << item->name << "\t" << fragment_no << "\t" << loc->ssr->left << "\t" << loc->ssr->right << "\n";
++            BlastSeqLocFree(seg_locs);
++        }
++        ++fragment_no;
++    }
++    output << "U\t" << item->name << "\t0\n"; // protocol terminal, not classification
++    delete item;
++    clearFragments();
++    continue;
++}
+ 		if(config->mode == MEM) {
+ 			lca = classify_length();
+ 		}
+--- a/src/kaiju.cpp
++++ b/src/kaiju.cpp
+@@ -49,6 +49,8 @@
+ 
+ void usage(char *progname);
+ 
++bool kaiju_greedy_queue_export = false;
++
+ int main(int argc, char** argv) {
+ 
+ 
+@@ -71,7 +73,7 @@
+ 	// --------------------- START ------------------------------------------------------------------
+ 	// Read command line params
+ 	int c;
+-	while ((c = getopt(argc, argv, "a:hdpxXvn:m:e:E:l:t:f:i:j:s:z:o:")) != -1) {
++	while ((c = getopt(argc, argv, "a:hdpxXPvn:m:e:E:l:t:f:i:j:s:z:o:")) != -1) {
+ 		switch (c)  {
+ 			case 'a': {
+ 									if("mem" == std::string(optarg)) {
+@@ -88,6 +90,8 @@
+ 				usage(argv[0]);
+ 			case 'd':
+ 				debug = true; break;
++			case 'P':
++				kaiju_greedy_queue_export = true; break;
+ 			case 'v':
+ 				verbose = true; break;
+ 			case 'p':
+@@ -200,6 +204,8 @@
+ 	if(in1_filename.length() == 0) { error("Please specify the location of the input file, using the -i option."); usage(argv[0]); }
+ 	if(paired && config->input_is_protein) { error("Protein input only supports one input file."); usage(argv[0]); }
+ 	if(config->use_Evalue && config->mode == MEM) { error("E-value calculation is only possible in Greedy run mode."); usage(argv[0]); }
++
++	if(kaiju_greedy_queue_export && config->mode != GREEDY) { error("-P queue export requires Greedy mode."); usage(argv[0]); }
+ 
+ 	if(verbose) {
+ 		std::cerr << "Parameters: \n";
+@@ -445,6 +451,7 @@
+ 	fprintf(stderr, "   -x            Enable SEG low complexity filter (enabled by default)\n");
+ 	fprintf(stderr, "   -X            Disable SEG low complexity filter\n");
+ 	fprintf(stderr, "   -p            Input sequences are protein sequences\n");
++	fprintf(stderr, "   -P            Experimental Greedy raw queue export v1\n");
+ 	fprintf(stderr, "   -v            Enable verbose output\n");
+ 	//fprintf(stderr, "   -d            Enable debug output.\n");
+ 	exit(EXIT_FAILURE);
+--- a/src/bwt/fmi.h
++++ b/src/bwt/fmi.h
+@@ -4,6 +4,11 @@
+ #define COMPACTFMI_h
+ 
+ #include "common.h"
++
++#ifndef __cplusplus  // MetaPool: for the in-place readers below (C only)
++#include <stdlib.h>
++#include <string.h>
++#endif
+ 
+ /* Simple FM index with a checkpoint for every 256 letters */
+ typedef struct {
+@@ -15,7 +20,65 @@
+   IndexType **index1; // FM index1 (one array per letter)
+   ushort **index2;    // Counts relative to index1 checkpoints (assuming 16 bit int)
+   int *startLcode;    // start numbers for byte encoding of letter and number
++  // MetaPool: index1 and index2 as they lie in the index file (fmi_in_place): N1 and N2 rows of
++  // alen values, not aligned. The query functions read the checkpoints only through fmi_index1 and
++  // fmi_index2; the builder (makeIndex) fills and writes the per-row arrays above and sets these NULL.
++  const uchar *flat1;
++  const uchar *flat2;
+ } FMI;
++
++
++#ifndef __cplusplus
++/* MetaPool, C only. A checkpoint value, read with memcpy: the flat arrays are not aligned. An FMI of
++   rows (read_fmi, makeIndex; no search uses one now) is read as before. */
++static inline IndexType fmi_index1(const FMI *f, IndexType row, int c) {
++  IndexType value;
++  if (!f->flat1) return f->index1[row][c];
++  memcpy(&value, f->flat1 + ((size_t)row * (size_t)f->alen + (size_t)c) * sizeof(IndexType), sizeof(IndexType));
++  return value;
++}
++
++static inline ushort fmi_index2(const FMI *f, IndexType row, int c) {
++  ushort value;
++  if (!f->flat2) return f->index2[row][c];
++  memcpy(&value, f->flat2 + ((size_t)row * (size_t)f->alen + (size_t)c) * sizeof(ushort), sizeof(ushort));
++  return value;
++}
++
++/* An index file read in place (readIndexes, bwt.c). fmi_image_take gives the start of the next n bytes of
++   the image [*at, end) and moves *at past them. An image shorter than its headers say, a header giving a
++   negative count or a size beyond memory, and memory that cannot be had end the program: the stock reader
++   went on with what it had. */
++static inline void fmi_image_fail(const char *message) {
++  fprintf(stderr, "%s\n", message);
++  exit(EXIT_FAILURE);
++}
++
++static inline const uchar *fmi_image_take(const uchar **at, const uchar *end, size_t n) {
++  const uchar *start = *at;
++  if ((size_t)(end - start) < n) fmi_image_fail("The index file is shorter than its headers say.");
++  *at = start + n;
++  return start;
++}
++
++static inline void fmi_image_copy(const uchar **at, const uchar *end, void *to, size_t n) {
++  const uchar *from = fmi_image_take(at, end, n);
++  if (n) memcpy(to, from, n);
++}
++
++static inline size_t fmi_image_bytes(long count1, long count2, size_t width) {
++  if (count1 < 0 || count2 < 0) fmi_image_fail("The index file gives a negative size.");
++  if (count2 && (size_t)count1 > ((size_t)-1) / (size_t)count2) fmi_image_fail("The index file gives a size beyond memory.");
++  if (width && (size_t)count1 * (size_t)count2 > ((size_t)-1) / width) fmi_image_fail("The index file gives a size beyond memory.");
++  return (size_t)count1 * (size_t)count2 * width;
++}
++
++static inline void *fmi_image_alloc(size_t n) {
++  void *memory = malloc(n ? n : 1);
++  if (!memory) fmi_image_fail("Could not allocate memory for the index.");
++  return memory;
++}
++#endif
+ 
+ 
+ 
+@@ -23,6 +86,7 @@
+ /* FUNCTION PROTOTYPES BEGIN  ( by funcprototypes.pl ) */
+ FMI *alloc_FMI(uchar *bwt, IndexType bwtlen, int alen);
+ FMI *read_fmi(FILE *fp);
++FMI *fmi_in_place(const uchar **at, const uchar *end);  // MetaPool
+ void write_fmi(const FMI *f, FILE *fp);
+ IndexType FMindex(FMI *f, uchar ct, IndexType k);
+ IndexType FMindexCurrent(FMI *f, uchar *c, IndexType k);
+--- a/src/bwt/compactfmi.h
++++ b/src/bwt/compactfmi.h
+@@ -4,6 +4,11 @@
+ #define COMPACTFMI_h
+ 
+ #include "common.h"
++
++#ifndef __cplusplus  // MetaPool: for the in-place readers below (C only)
++#include <stdlib.h>
++#include <string.h>
++#endif
+ 
+ /* Simple FM index with a checkpoint for every 256 letters */
+ typedef struct {
+@@ -15,7 +20,65 @@
+   IndexType **index1; // FM index1 (one array per letter)
+   ushort **index2;    // Counts relative to index1 checkpoints (assuming 16 bit int)
+   int *startLcode;    // start numbers for byte encoding of letter and number
++  // MetaPool: index1 and index2 as they lie in the index file (fmi_in_place): N1 and N2 rows of
++  // alen values, not aligned. The query functions read the checkpoints only through fmi_index1 and
++  // fmi_index2; the builder (makeIndex) fills and writes the per-row arrays above and sets these NULL.
++  const uchar *flat1;
++  const uchar *flat2;
+ } FMI;
++
++
++#ifndef __cplusplus
++/* MetaPool, C only. A checkpoint value, read with memcpy: the flat arrays are not aligned. An FMI of
++   rows (read_fmi, makeIndex; no search uses one now) is read as before. */
++static inline IndexType fmi_index1(const FMI *f, IndexType row, int c) {
++  IndexType value;
++  if (!f->flat1) return f->index1[row][c];
++  memcpy(&value, f->flat1 + ((size_t)row * (size_t)f->alen + (size_t)c) * sizeof(IndexType), sizeof(IndexType));
++  return value;
++}
++
++static inline ushort fmi_index2(const FMI *f, IndexType row, int c) {
++  ushort value;
++  if (!f->flat2) return f->index2[row][c];
++  memcpy(&value, f->flat2 + ((size_t)row * (size_t)f->alen + (size_t)c) * sizeof(ushort), sizeof(ushort));
++  return value;
++}
++
++/* An index file read in place (readIndexes, bwt.c). fmi_image_take gives the start of the next n bytes of
++   the image [*at, end) and moves *at past them. An image shorter than its headers say, a header giving a
++   negative count or a size beyond memory, and memory that cannot be had end the program: the stock reader
++   went on with what it had. */
++static inline void fmi_image_fail(const char *message) {
++  fprintf(stderr, "%s\n", message);
++  exit(EXIT_FAILURE);
++}
++
++static inline const uchar *fmi_image_take(const uchar **at, const uchar *end, size_t n) {
++  const uchar *start = *at;
++  if ((size_t)(end - start) < n) fmi_image_fail("The index file is shorter than its headers say.");
++  *at = start + n;
++  return start;
++}
++
++static inline void fmi_image_copy(const uchar **at, const uchar *end, void *to, size_t n) {
++  const uchar *from = fmi_image_take(at, end, n);
++  if (n) memcpy(to, from, n);
++}
++
++static inline size_t fmi_image_bytes(long count1, long count2, size_t width) {
++  if (count1 < 0 || count2 < 0) fmi_image_fail("The index file gives a negative size.");
++  if (count2 && (size_t)count1 > ((size_t)-1) / (size_t)count2) fmi_image_fail("The index file gives a size beyond memory.");
++  if (width && (size_t)count1 * (size_t)count2 > ((size_t)-1) / width) fmi_image_fail("The index file gives a size beyond memory.");
++  return (size_t)count1 * (size_t)count2 * width;
++}
++
++static inline void *fmi_image_alloc(size_t n) {
++  void *memory = malloc(n ? n : 1);
++  if (!memory) fmi_image_fail("Could not allocate memory for the index.");
++  return memory;
++}
++#endif
+ 
+ 
+ 
+@@ -23,6 +86,7 @@
+ /* FUNCTION PROTOTYPES BEGIN  ( by funcprototypes.pl ) */
+ FMI *alloc_FMI(uchar *bwt, IndexType bwtlen, int alen);
+ FMI *read_fmi(FILE *fp);
++FMI *fmi_in_place(const uchar **at, const uchar *end);  // MetaPool
+ void write_fmi(const FMI *f, FILE *fp);
+ IndexType FMindex(FMI *f, uchar ct, IndexType k);
+ IndexType FMindexCurrent(FMI *f, uchar *c, IndexType k);
+--- a/src/bwt/fmicommon.h
++++ b/src/bwt/fmicommon.h
+@@ -69,7 +69,7 @@
+   */
+   chpt1 = chpt2>>(ex1-ex2);
+ 
+-  return f->index1[chpt1][c] + f->index2[chpt2][c];
++  return fmi_index1(f, chpt1, c) + fmi_index2(f, chpt2, c);  // MetaPool: the flat arrays
+ }
+ 
+ 
+@@ -84,6 +84,8 @@
+   FMI *f = (FMI*)malloc(sizeof(FMI));
+   f->alen = alen;
+   f->bwt = bwt;
++  f->flat1 = NULL;  // MetaPool: the builder's FMI is not read in place
++  f->flat2 = NULL;
+   f->bwtlen = bwtlen;
+   f->N1 = ((bwtlen-1)>>ex1)+2;
+   if (f->N1<<ex1 == bwtlen) f->N1 -= 1;
+@@ -192,6 +194,8 @@
+   FMI *f = (FMI *)malloc(sizeof(FMI));
+ 
+   f->bwt=NULL;
++  f->flat1=NULL;  // MetaPool: no longer used by readIndexes
++  f->flat2=NULL;
+ 
+   fread(&(f->alen),sizeof(int),1,fp);
+   fread(&(f->bwtlen),sizeof(IndexType),1,fp);
+--- a/src/bwt/compactfmi.c
++++ b/src/bwt/compactfmi.c
+@@ -167,6 +167,47 @@
+   f->startLcode = (int *)malloc((f->alen+1)*sizeof(int));
+   fread(f->startLcode,sizeof(int),f->alen+1,fp);
+   fmi_fill_codes(f->alen,f->startLcode);
++  return f;
++}
++
++
++
++/* MetaPool: the FMI as it lies in an index file image, from *at on (read_fmi's fields, in place). The
++   BWT and the two checkpoint arrays are pointers into the image, read through fmi_index1 and fmi_index2;
++   startLcode is copied and the codes filled as read_fmi does.
++
++   Checked first, as mkfmi writes them (alloc_FMI_common, find_startLcode), so that no search reads outside
++   the arrays: the row counts are those of the BWT length, and startLcode starts at 0, rises
++   by 2 or more a letter and ends at 256. The stock reader went on with whatever a damaged file said. A BWT of
++   512 letters, whose stock N2 is one row short of what FMindex reads (alloc_FMI_common tests N1 for N2), is
++   refused here too. */
++FMI *fmi_in_place(const uchar **at, const uchar *end) {
++  int a;
++  FMI *f = (FMI *)fmi_image_alloc(sizeof(FMI));
++  memset(f, 0, sizeof(FMI));
++  fmi_image_copy(at, end, &(f->alen), sizeof(int));
++  fmi_image_copy(at, end, &(f->bwtlen), sizeof(IndexType));
++  fmi_image_copy(at, end, &(f->N1), sizeof(int));
++  fmi_image_copy(at, end, &(f->N2), sizeof(int));
++  if (f->alen < 1 || f->alen > 256 || f->bwtlen < 1
++      || (IndexType)f->N1 != ((f->bwtlen-1)>>ex1)+2 || (IndexType)f->N2 != ((f->bwtlen-1)>>ex2)+2)
++    fmi_image_fail("The index file's FM index does not match its BWT length.");
++  f->bwt = (uchar *)fmi_image_take(at, end, fmi_image_bytes(f->bwtlen, 1, 1));
++  f->index1 = NULL;
++  f->index2 = NULL;
++  f->flat1 = fmi_image_take(at, end, fmi_image_bytes(f->N1, f->alen, sizeof(IndexType)));
++  f->flat2 = fmi_image_take(at, end, fmi_image_bytes(f->N2, f->alen, sizeof(ushort)));
++  f->startLcode = (int *)fmi_image_alloc(fmi_image_bytes((long)f->alen + 1, 1, sizeof(int)));
++  fmi_image_copy(at, end, f->startLcode, fmi_image_bytes((long)f->alen + 1, 1, sizeof(int)));
++  if (f->startLcode[0] != 0 || f->startLcode[f->alen] != 256)
++    fmi_image_fail("The index file's letter codes are out of range.");
++  /* find_startLcode gives each letter at least 2 codes (for alphabets of up to 128 letters, which stock Kaiju's
++     encoder needs anyway); with one, every count would be the escape code and fmi_bwt2number would scan past
++     the BWT. Compared in long: the values are the file's. */
++  for (a = 0; a < f->alen; ++a)
++    if ((long)f->startLcode[a+1] - (long)f->startLcode[a] < 2)
++      fmi_image_fail("The index file's letter codes are not as kaiju-mkfmi writes them.");
++  fmi_fill_codes(f->alen, f->startLcode);
+   return f;
+ }
+ 
+--- a/src/bwt/suffixArray.h
++++ b/src/bwt/suffixArray.h
+@@ -45,7 +45,10 @@
+   Entry consists of nbytes bytes starting at position sa+k*nbytes.
+ */
+ static inline void suffixArray_decode_number(int *nseq, long *pos, long k, suffixArray *s) {
+-  long val = uchar2long( (s->sa + k * s->nbytes), s->nbytes);
++  /* MetaPool: an entry that is not stored reads as zero. get_suffix no longer asks for one (bwt.c,
++     stored_checkpoint); a rank below the sequence count, which no search asks for, would give a negative entry:
++     zero as well, not what lies before the buffer. */
++  long val = (k >= 0 && k < s->ncheck) ? uchar2long( (s->sa + k * s->nbytes), s->nbytes) : 0;
+   *nseq = (int)(val>>s->pbits);
+   *pos = val & s->mask;
+ }
+@@ -62,6 +65,7 @@
+ void write_suffixArray_header(suffixArray *s, FILE *fp);
+ suffixArray *read_suffixArray_header(FILE *fp);
+ void read_suffixArray_body(suffixArray *s, FILE *fp);
++suffixArray *suffixArray_in_place(const uchar **at, const uchar *end);  // MetaPool
+ void write_suffixArray(suffixArray *s, FILE *fp);
+ /* FUNCTION PROTOTYPES END */
+ 
+--- a/src/bwt/suffixArray.c
++++ b/src/bwt/suffixArray.c
+@@ -322,6 +322,77 @@
+ 
+ 
+ 
++/* MetaPool: the suffix-array header and checkpoints as they lie in an index file image, from *at on
++   (read_suffixArray_header, then read_suffixArray_body, in place). The checkpoints s->sa are a pointer into
++   the image. The IDs are copied into one block of NUL-terminated strings, each its length byte long as
++   readString reads it; seqTermOrder and seqlengths are copied.
++
++   The header is checked as mkbwt writes it (init_suffixArray, suffixArray_set_masks): a checkpoint distance
++   2^chpt_exp below 2^31 and the checkpoint count of the length; the bits of a sequence number and of a
++   position, the mask of the latter and the entry's bytes (1 to 8) as they follow from them, the position
++   below 2^31 as the stock int shift of the mask needs. The stock reader went on with
++   whatever a damaged file said. */
++suffixArray *suffixArray_in_place(const uchar **at, const uchar *end) {
++  int i;
++  size_t total = 0, left;
++  const uchar *ids;
++  char *block;
++  suffixArray *s = (suffixArray *)fmi_image_alloc(sizeof(suffixArray));
++  memset(s, 0, sizeof(suffixArray));
++
++  fmi_image_copy(at, end, &(s->len), sizeof(IndexType));
++  fmi_image_copy(at, end, &(s->ncheck), sizeof(IndexType));
++  fmi_image_copy(at, end, &(s->chpt_exp), sizeof(int));
++  fmi_image_copy(at, end, &(s->nbytes), sizeof(int));
++  fmi_image_copy(at, end, &(s->sbits), sizeof(int));
++  fmi_image_copy(at, end, &(s->pbits), sizeof(int));
++  fmi_image_copy(at, end, &(s->mask), sizeof(long));
++  fmi_image_copy(at, end, &(s->check), sizeof(long));
++  fmi_image_copy(at, end, &(s->nseq), sizeof(int));
++  if (s->nseq < 1 || s->len < s->nseq
++      || s->chpt_exp < 0 || s->chpt_exp > 30
++      || s->ncheck != (s->len>>s->chpt_exp) - (s->nseq>>s->chpt_exp)
++      || s->check != (long)((1<<s->chpt_exp)-1)
++      || s->sbits != bitsNeeded(s->nseq) || s->pbits < 0 || s->pbits > 30
++      || s->mask != (long)((1<<s->pbits)-1)
++      || s->nbytes != (7+s->sbits+s->pbits)/8)
++    fmi_image_fail("The index file's suffix-array header is not consistent.");
++
++  s->ids = (char **)fmi_image_alloc(fmi_image_bytes(s->nseq, 1, sizeof(char *)));
++  ids = *at;
++  for (i = 0; i < s->nseq; ++i) {
++    size_t l = *fmi_image_take(at, end, 1);
++    fmi_image_take(at, end, l);
++    total += l + 1;
++  }
++  block = (char *)fmi_image_alloc(total);
++  left = total;
++  *at = ids;
++  for (i = 0; i < s->nseq; ++i) {
++    size_t l = *fmi_image_take(at, end, 1);
++    const uchar *name = fmi_image_take(at, end, l);
++    // the second reading of the IDs must fit the block the first one measured
++    if (l + 1 > left) fmi_image_fail("The index file changed while it was read.");
++    if (l) memcpy(block, name, l);
++    block[l] = '\0';
++    s->ids[i] = block;
++    block += l + 1;
++    left -= l + 1;
++  }
++  s->seqTermOrder = (int *)fmi_image_alloc(fmi_image_bytes(s->nseq, 1, sizeof(int)));
++  fmi_image_copy(at, end, s->seqTermOrder, fmi_image_bytes(s->nseq, 1, sizeof(int)));
++  s->seqlengths = (IndexType *)fmi_image_alloc(fmi_image_bytes(s->nseq, 1, sizeof(IndexType)));
++  fmi_image_copy(at, end, s->seqlengths, fmi_image_bytes(s->nseq, 1, sizeof(IndexType)));
++
++  s->sa = (uchar *)fmi_image_take(at, end, fmi_image_bytes(s->ncheck, s->nbytes, 1));
++  s->maxlength = 0;
++  s->hash = NULL;
++  s->hash_step = 0;
++  return s;
++}
++
++
++
+ void write_suffixArray(suffixArray *s, FILE *fp) {
+   write_suffixArray_header(s,fp);
+   fwrite(s->sa,sizeof(uchar),s->ncheck*s->nbytes,fp);
+--- a/src/bwt/bwt.h
++++ b/src/bwt/bwt.h
+@@ -39,6 +39,8 @@
+ void write_BWT_header(BWT *b, FILE *bwtfile);
+ BWT *read_BWT(FILE *bwtfile);
+ BWT *readIndexes(FILE *fp);
++extern int index_in_place;  // MetaPool: 1 when the last readIndexes mapped and populated its
++                            // file, 2 mapped it and populated it in part, 0 read it into memory
+ void get_suffix(FMI *fmi, suffixArray *s, IndexType i, int *iseq, IndexType *pos);
+ uchar *retrieve_seq(int snum, BWT *b);
+ IndexType InitialSI(FMI *f, uchar ct, IndexType *si);
+--- a/src/bwt/bwt.c
++++ b/src/bwt/bwt.c
+@@ -5,6 +5,10 @@
+ #include <string.h>
+ #include <ctype.h>
+ #include <pthread.h>
++#include <errno.h>  // MetaPool: readIndexes maps the index file
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
+ 
+ #include "common.h"
+ #include "bwt.h"
+@@ -72,18 +76,128 @@
+ }
+ 
+ 
++/* MetaPool: index files read in place.
++
++	 The stock reader (read_BWT_header, read_suffixArray_header and _body, read_fmi; still there for other
++	 callers) freads a part into heap memory, one malloc per FM checkpoint row (fmicommon.h read_fmi_common):
++	 ~250 million blocks for a 93 GB part, which then took ~112 GiB. readIndexes maps the whole file
++	 read-only instead and populates the mapping before it returns: the file is read once, in order, when
++	 the page cache does not hold it, the search takes no page faults while its pages stay, and processes on
++	 one part share them. The BWT, the suffix-array checkpoints and the FM checkpoints are used where they
++	 lie (suffixArray_in_place, fmi_in_place); the alphabet, the IDs, seqTermOrder, seqlengths and
++	 startLcode are copied, with the stock reader's values. A stream that cannot be mapped is read whole
++	 into one block of memory, the same layout, every read checked. The image lives as long as the
++	 process, as the stock reader's memory did. index_in_place says which way the last index was read:
++	 0 read into memory, 1 mapped and populated, 2 mapped and populated in part (the kernel had no memory
++	 for the rest, which the search then reads as it touches it).
++
++	 The headers are checked against each other as mkbwt and mkfmi write them; the data
++	 itself is the pinned file's (MetaPool checks each part's SHA-256 before it is searched). A file must
++	 not change while it is mapped: MetaPool never rewrites a database file in place, and a file deleted
++	 or replaced by rename keeps its mapped pages. */
++int index_in_place = 0;
++
++/* Fault the mapping in, in order, 1 GiB at a time (MADV_POPULATE_READ); 1 when every page is in. Memory
++	 the kernel cannot give (ENOMEM) leaves the rest to be read as the search touches it (0). A kernel or a
++	 sandbox without MADV_POPULATE_READ (before 5.14: EINVAL; a filter: EPERM, ENOSYS) or with no resource
++	 for it now (EAGAIN) has every page touched instead; a page that cannot be read (EFAULT: the file is
++	 shorter than when it was mapped; EHWPOISON) ends the program. */
++static int populate_image(uchar *image, size_t size) {
++	const size_t step = (size_t)1 << 30;
++	size_t done = 0;
++	int complete = 1;
++	madvise(image, size, MADV_SEQUENTIAL);
++	while (done < size) {
++		size_t n = size - done < step ? size - done : step;
++#ifdef MADV_POPULATE_READ
++		if (madvise(image + done, n, MADV_POPULATE_READ) == 0) { done += n; continue; }
++		if (errno == EINTR) continue;
++		if (errno == ENOMEM) { complete = 0; break; }
++		if (errno != EINVAL && errno != EPERM && errno != ENOSYS && errno != EAGAIN) {
++			fprintf(stderr, "Could not read the index file: %s\n", strerror(errno));
++			exit(EXIT_FAILURE);
++		}
++#endif
++		{
++			volatile uchar sink = 0;
++			long page = sysconf(_SC_PAGESIZE);
++			size_t i, stride = page > 0 ? (size_t)page : 4096;
++			for (i = done; i < size; i += stride) sink ^= image[i];
++			done = size;
++		}
++	}
++	madvise(image, size, MADV_NORMAL);
++	return complete;
++}
++
++/* The stream read whole into one block of memory: `*size` bytes when known (a regular file), else to its
++	 end. A read error ends the program; a short file is found by the layout checks. */
++static uchar *read_image(FILE *fp, size_t *size) {
++	size_t capacity = *size ? *size : (size_t)1 << 20, used = 0;
++	uchar *image = (uchar *)fmi_image_alloc(capacity);
++	while (1) {
++		size_t n;
++		if (used == capacity) {
++			uchar *larger;
++			if (*size) break;
++			if (capacity > ((size_t)-1) / 2) fmi_image_fail("The index file is too large.");
++			capacity *= 2;
++			larger = (uchar *)realloc(image, capacity);
++			if (!larger) fmi_image_fail("Could not allocate memory for the index.");
++			image = larger;
++		}
++		n = fread(image + used, 1, capacity - used, fp);
++		used += n;
++		if (n == 0) {
++			if (ferror(fp)) fmi_image_fail("Could not read the index file.");
++			break;
++		}
++	}
++	*size = used;
++	return image;
++}
++
+ /*
+ 	 Read indexes from one file (made by mkfmi) and resturn in BWT struct
+ 	 */
+ BWT *readIndexes(FILE *fp) {
+-	BWT *b=read_BWT_header(fp);
+-
+-	b->bwt=NULL;
+-
+-	b->s = read_suffixArray_header(fp);
+-	read_suffixArray_body(b->s, fp);
+-	b->f = read_fmi(fp);
+-
++	struct stat status;
++	size_t size = 0;
++	uchar *image = NULL;
++	const uchar *at, *end;
++	BWT *b;
++	int fd = fileno(fp);
++
++	index_in_place = 0;
++	if (fd >= 0 && fstat(fd, &status) == 0 && S_ISREG(status.st_mode) && status.st_size > 0 && ftell(fp) == 0) {
++		void *map;
++		size = (size_t)status.st_size;
++		map = mmap(NULL, size, PROT_READ, MAP_SHARED, fd, 0);
++		if (map != MAP_FAILED) {
++			image = (uchar *)map;
++			index_in_place = populate_image(image, size) ? 1 : 2;
++		}
++	}
++	if (!image) image = read_image(fp, &size);
++
++	at = image;
++	end = image + size;
++	b = (BWT *)fmi_image_alloc(sizeof(BWT));
++	memset(b, 0, sizeof(BWT));
++	fmi_image_copy(&at, end, &(b->len), sizeof(IndexType));
++	fmi_image_copy(&at, end, &(b->nseq), sizeof(int));
++	fmi_image_copy(&at, end, &(b->alen), sizeof(int));
++	if (b->alen < 1 || b->alen > 256 || b->nseq < 1 || b->len < b->nseq)
++		fmi_image_fail("The index file's BWT header is not consistent.");
++	b->alphabet = (char *)fmi_image_alloc(fmi_image_bytes((long)b->alen + 1, 1, 1));
++	fmi_image_copy(&at, end, b->alphabet, fmi_image_bytes(b->alen, 1, 1));
++	b->alphabet[b->alen] = '\0';
++	b->bwt = NULL;
++	b->s = suffixArray_in_place(&at, end);
++	b->f = fmi_in_place(&at, end);
++	// mkfmi writes the three headers from one BWT
++	if (b->s->len != b->len || b->s->nseq != b->nseq || b->f->bwtlen != b->len || b->f->alen != b->alen)
++		fmi_image_fail("The index file's headers do not match each other.");
+ 	return b;
+ }
+ 
+@@ -99,6 +213,17 @@
+ 
+ 
+ 
++/* MetaPool: whether rank i has a checkpoint in the index. mkbwt counts its checkpoints as
++	 (len>>chpt_exp) - (nseq>>chpt_exp) (suffixArray.c), one fewer than the ranks it samples when the
++	 sequence count is a multiple of the checkpoint distance and the length is not, and mkfmi copies as many
++	 as it counted: the last one is not in the index. The stock loop below stopped at that rank all the same
++	 and read what lay after the checkpoints, so about 32 positions of one protein were given as places in
++	 protein 0. Now the walk goes on to a stored checkpoint, or to the start of the protein. */
++static inline int stored_checkpoint(const suffixArray *s, IndexType i) {
++	return !(i & s->check) && (i>>s->chpt_exp)-((s->nseq-1)>>s->chpt_exp)-1 < s->ncheck;
++}
++
++
+ /* Find suffix for suffix number i
+ 	 Return sequence number in *iseq and position in *pos
+ 	 */
+@@ -106,7 +231,7 @@
+ 	IndexType k=0;
+ 	uchar c=1;
+ 
+-	while ( c && (i & s->check) ) {
++	while ( c && !stored_checkpoint(s, i) ) {  // MetaPool
+ 		i = FMindexCurrent(fmi,&c,i);
+ 		++k;
+ 	}
+@@ -145,8 +270,8 @@
+ /* Find whole (initial) suffix interval for letter ct */
+ IndexType InitialSI(FMI *f, uchar ct, IndexType *si) {
+ 	IndexType r = f->N1-1;
+-	si[0]=f->index1[r][ct];
+-	if (ct<f->alen-1) si[1]=f->index1[r][ct+1];
++	si[0]=fmi_index1(f, r, ct);  // MetaPool: the flat array
++	if (ct<f->alen-1) si[1]=fmi_index1(f, r, ct+1);
+ 	else si[1]=f->bwtlen;
+ 	return si[1]-si[0]+1;
+ }

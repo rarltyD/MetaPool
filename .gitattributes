@@ -1,0 +1,6 @@
+# Files are kept byte for byte (SHA-256 pins of the Kaiju sources and fixtures):
+* -text
+# Batch files need CRLF, Linux scripts LF, on every checkout.
+*.cmd text eol=crlf
+*.sh text eol=lf
+scripts/metapool text eol=lf

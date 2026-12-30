@@ -1,0 +1,33 @@
+name: A problem
+description: Something does not work, or a read got another answer than plain Kaiju
+body:
+  - type: input
+    id: version
+    attributes:
+      label: MetaPool version
+      description: In the window's header, or `tools\MetaPool-cli.cmd info`
+    validations:
+      required: true
+  - type: input
+    id: database
+    attributes:
+      label: Database and mode
+      placeholder: viruses_refseq_237, 3 parts, Greedy
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and the message word for word
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Run log
+      description: The text of run_log.txt from the results folder. It names your files and folders, so look through it first.
+      render: text
+  - type: input
+    id: pc
+    attributes:
+      label: The PC
+      placeholder: Windows 11, 64 GB of RAM

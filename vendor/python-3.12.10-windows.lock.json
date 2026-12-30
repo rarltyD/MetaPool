@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "CPython for Windows x64",
+  "version": "3.12.10",
+  "file": "python-3.12.10-amd64.zip",
+  "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.zip",
+  "listed_by": "https://www.python.org/ftp/python/3.12.10/windows-3.12.10.json (pythoncore-3.12-64)",
+  "size_bytes": 32399361,
+  "sha256": "8649692de846c56a7189d6dae5c322ab20deb1b5908b6f39426b62a36f39415d",
+  "sha256_matches_the_list": true,
+  "signed_by": "Python Software Foundation; vcruntime140.dll and vcruntime140_1.dll by Microsoft",
+  "built_with": "https://github.com/python/cpython/blob/v3.12.10/PCbuild/get_externals.bat",
+  "used_for": "runtime/python of the folder for Windows: the windows and the installer",
+  "downloaded": "2026-12-29, with the owner's consent; the copy is kept outside the repository"
+}

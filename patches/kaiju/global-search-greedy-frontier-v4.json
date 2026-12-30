@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "patchset": "global-search-greedy-frontier-v4",
+  "upstream_commit": "a36cd21d1c04d17a4f7e3744c17e8e8508e69e3b",
+  "patch_sha256": "90c5ef3172ea7afb7498c013e407d59367431d1e56a5b4f4215659422e57c0ee",
+  "source_files": {
+    "src/ConsumerThread.cpp": {
+      "base_sha256": "8800fc0871a575c9699b1888956cb8a48e06382cd59fde321b76f353c8bbd4ed",
+      "patched_sha256": "10685782f98fe7fc6694cda1c004d2fc6eaeb09c44fbd9e6c1ab2e60ffef4c7a"
+    },
+    "src/kaiju.cpp": {
+      "base_sha256": "10dd4ed7c8d48f0a92755ac0eaa42b25e7daa4c8d51e0f6aa6071f7371e8848f",
+      "patched_sha256": "1fd15e90547262c160f49207015bc82c443f92e7f59e83e95d60222c66aaee62"
+    }
+  },
+  "added_files": {
+    "greedy-frontier-v4/worker.cpp": "99837b029cb4e2d1b9fc87ab3203e727a3592f53ed53aa14119f5bb38c1f86e8"
+  },
+  "protocols": [
+    "kaiju-greedy-queue-v1",
+    "kaiju-greedy-frontier-v4",
+    "kaiju-greedy-frontier-v3-session",
+    "kaiju-greedy-frontier-v4-threads"
+  ],
+  "based_on": "global-search-greedy-frontier-v3",
+  "notes": "Kaiju source patch (-P queue export) is byte-identical to v3. The added worker answers every request with v3's bytes and the v3 session ready line; its --session takes a thread count and answers the requests already waiting in batches, in threads, written in request order.",
+  "status": "experimental-tiny-only",
+  "equivalence_certified": false
+}

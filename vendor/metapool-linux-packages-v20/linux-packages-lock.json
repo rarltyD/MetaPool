@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "archive": "metapool-linux-packages-v20.tar",
+  "builds": {
+    "upstream": "1.10.3-upstream-linux-ubuntu24-v1",
+    "mem": "1.10.3-mem-lengths-v4-linux-ubuntu24-v3",
+    "greedy": "1.10.3-greedy-frontier-v7-linux-ubuntu24-v3"
+  },
+  "engines": {
+    "1.10.3-upstream-linux-ubuntu24-v1": "50509c49c722292c0b0fa49141eebdd57e2be5796e63c96b84dd1789fd311a8f",
+    "1.10.3-mem-lengths-v4-linux-ubuntu24-v3": "7dfd1e4d818121fb137485e9141ac04c8b79c9c46961be418f896992b1d05c08",
+    "1.10.3-greedy-frontier-v7-linux-ubuntu24-v3": "336610886f36d154f41a36ea882489f0766ce7266ebf91fad5e4f7fde340d4b1"
+  },
+  "tools": {
+    "helpers": {
+      "path": "tools/kaiju/1.10.3-helpers-linux-ubuntu24-v1",
+      "manifest": "tools.json",
+      "kind": "kaiju-helper-tools",
+      "manifest_sha256": "2f27e5153dbfc50d0a344f589c17bb3a04c0199c73390f53380c9c44d01025f9"
+    },
+    "krona": {
+      "path": "tools/krona/2.8.1-metapool-v1",
+      "manifest": "krona.json",
+      "kind": "krona-tools",
+      "manifest_sha256": "83b3ec4f0ae9a32dddb2fdfa76bc93156f3649aa23c0d091bd4d8b74ec9dafa7"
+    },
+    "mpmem": {
+      "path": "tools/metapool/mpmem-v7-linux-ubuntu24-v2",
+      "manifest": "tools.json",
+      "kind": "metapool-native-tools",
+      "manifest_sha256": "418ab976c06ea8fa7c8a0234a0bd085c9365af742ff471ecaa6eab0747b3664b"
+    },
+    "mpgreedy": {
+      "path": "tools/metapool/mpgreedy-v12-linux-ubuntu24-v2",
+      "manifest": "tools.json",
+      "kind": "metapool-native-tools",
+      "manifest_sha256": "1a9f83133acd6a30bb43c2b4bcca2d6d3811b75f364219c4ae570f6b4bc8afec"
+    },
+    "mpfmi": {
+      "path": "tools/metapool/mpfmi-v2-linux-ubuntu24-v2",
+      "manifest": "tools.json",
+      "kind": "metapool-native-tools",
+      "manifest_sha256": "686ee814751042b7f75ceb2b33bed55090b30caac8a287abd72197db48f05467"
+    },
+    "mppack": {
+      "path": "tools/metapool/mppack-v2-linux-ubuntu24-v2",
+      "manifest": "tools.json",
+      "kind": "metapool-native-tools",
+      "manifest_sha256": "afc028842d7448d2a1d166117fbd4133ddfc93cfef891e3fc85c9f0e8bb8b86d"
+    },
+    "dbtools": {
+      "path": "tools/kaiju/1.10.3-dbtools-linux-ubuntu24-v1",
+      "manifest": "tools.json",
+      "kind": "kaiju-db-tools",
+      "manifest_sha256": "7daf0cea1cb608d413a99a29b04ab48ed06524025a8c84edeee1189d2ad298d3"
+    },
+    "bowtie2": {
+      "path": "tools/bowtie2/bowtie2-2.5.5-linux-ubuntu24-v1",
+      "manifest": "tools.json",
+      "kind": "bowtie2-tools",
+      "manifest_sha256": "4826feb518bcfe1b8e600cab040db58cb40ff84bb6a389cf3e058c83096679c5"
+    },
+    "vsearch": {
+      "path": "tools/vsearch/vsearch-2.33.0-linux-ubuntu24-v1",
+      "manifest": "tools.json",
+      "kind": "vsearch-tools",
+      "manifest_sha256": "59c16fb07ab357c987417931ecb7f44e3468e907dc0fedc10c766640a9588136"
+    },
+    "cutadapt": {
+      "path": "tools/cutadapt/cutadapt-5.2-cp312-linux-v1",
+      "manifest": "tools.json",
+      "kind": "cutadapt-tools",
+      "manifest_sha256": "6f6c6b960831b4a6a18efc6adec73b14ec82da767a50ae9ad68865383577f34a"
+    }
+  },
+  "archive_sha256": "0dadf439a4b029a4fd5fdbac7128a0951f91a4612a572a8d2d74fa6d7f6a71b8",
+  "archive_size_bytes": 115589120
+}

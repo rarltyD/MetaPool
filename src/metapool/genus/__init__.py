@@ -1,0 +1,18 @@
+"""MetaGenus: which bacteria are in a sample by the reads of their 16S gene, a separate program beside MetaPool.
+
+primers.py knows the pairs of primers, tools.py runs the two pinned programs (cutadapt, VSEARCH) and keeps every
+command line; reference.py makes a reference package of a database the user downloaded; route.py goes from the reads
+to the ASVs, their counts and names; tables.py, diversity.py and report.py write what is published, analysis.py puts
+it together, cli.py and gui.py are its two faces. Design: docs/amplicon_design.md. The name «MetaGenus» is never
+translated.
+"""
+
+NAME = "MetaGenus"
+
+# The window saves every analysis here, each in a folder of its own (<label>_<date-time>). There is no choice.
+RESULTS = "MetaGenus-results"
+
+
+def results_folder(project_root):
+    from pathlib import Path
+    return Path(project_root) / RESULTS

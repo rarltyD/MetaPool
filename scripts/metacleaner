@@ -1,0 +1,10 @@
+#!/bin/bash
+# MetaCleaner on the command line inside Linux (docs/metacleaner_design.md):
+#   scripts/metacleaner hosts
+#   scripts/metacleaner clean --host apis_mellifera_HAv3.1 -1 R1.fq.gz -2 R2.fq.gz --out ~/cleaned
+# Uses the newest MetaPool runtime of this Linux user and the runtime's own Python.
+H="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+R=$(ls -d ~/metapool-wsl-runtime-v*/worker-manifest.json 2>/dev/null | sort -V | tail -1 | xargs -r dirname)
+[ -n "$R" ] || { echo "MetaPool Linux runtime not found in $HOME" >&2; exit 2; }
+if [ -f "$R/src/metapool/cleaner/cli.py" ]; then S="$R/src"; else S="$H/src"; fi
+exec env PYTHONPATH="$S" "$R/runtime/python/launch-python" -B -m metapool.cleaner.cli "$@"

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "name": "bowtie2",
+  "version": "2.5.5",
+  "release_date": "2026-02-17",
+  "license": "GPL-3.0-or-later",
+  "archive": "bowtie2-2.5.5.tar.gz",
+  "url": "https://codeload.github.com/BenLangmead/bowtie2/tar.gz/refs/tags/v2.5.5",
+  "sha256": "e38d1833ec235ca27fa57589d32d897c9addf87085b7cb7bc978662954662da2",
+  "size_bytes": 10645909,
+  "top_folder": "bowtie2-2.5.5",
+  "used_for": "MetaCleaner: host read removal (bowtie2-align-s, bowtie2-build-s), run as separate processes",
+  "submodules_not_needed_on_x86_64": {
+    "third_party/simde": "f6a0b3b2882226e98496be9147265e05c7127c1f (included by sse_wrap.h only on aarch64, s390x, powerpc)",
+    "third_party/libsais": "4317a462dfd7ad0e3a97c865a9855ecad934e6dd (linked only with USE_SAIS, not set)"
+  },
+  "downloaded": "2026-11-21, with the owner's consent; the copy is kept outside the repository"
+}

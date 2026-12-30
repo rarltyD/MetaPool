@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use MetaPool, please cite it and Kaiju, the classifier it runs."
+title: MetaPool
+abstract: >-
+  Kaiju over a protein database split into parts, with the answer whole-index Kaiju gives for every read, for PCs
+  whose memory does not hold the whole index.
+type: software
+version: "1.0"
+date-released: "2026-12-29"
+authors:
+  - alias: rarltyD
+    email: kerimov03.t14@gmail.com
+repository-code: "https://github.com/rarltyD/MetaPool"
+license: GPL-3.0-or-later
+keywords:
+  - metagenomics
+  - taxonomic classification
+  - Kaiju
+references:
+  - type: article
+    title: "Fast and sensitive taxonomic classification for metagenomics with Kaiju"
+    authors:
+      - family-names: Menzel
+        given-names: Peter
+      - family-names: Ng
+        given-names: Kim Lee
+      - family-names: Krogh
+        given-names: Anders
+    journal: Nature Communications
+    volume: 7
+    start: "11257"
+    year: 2016
+    doi: 10.1038/ncomms11257

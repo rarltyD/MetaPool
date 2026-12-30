@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "patchset": "global-search-mem-lengths-v4",
+  "upstream_commit": "a36cd21d1c04d17a4f7e3744c17e8e8508e69e3b",
+  "patch_sha256": "81b1cf9d9e578e2be48d409302434680c6ef0f329e9e63f8722c128d4610b8b0",
+  "source_files": {
+    "src/ConsumerThread.cpp": {
+      "base_sha256": "8800fc0871a575c9699b1888956cb8a48e06382cd59fde321b76f353c8bbd4ed",
+      "patched_sha256": "d9aa70cec003fcdba00d279f84b2170922c4fd2bb60b7c166c95d71870bbe927"
+    },
+    "src/kaiju.cpp": {
+      "base_sha256": "10dd4ed7c8d48f0a92755ac0eaa42b25e7daa4c8d51e0f6aa6071f7371e8848f",
+      "patched_sha256": "bd972d76de1d2fbcfb8c5d293edd021d015e16188b990902e948a5a5c2623654"
+    },
+    "src/bwt/fmi.h": {
+      "base_sha256": "de6fc8be928ecae26e13a91cdb71be9d4a5d0f52f8039bfcf8dc4d041b1a1db0",
+      "patched_sha256": "81b96bb4308649dc2b9aa4f9db21fe7e188e68297181c9790e834f47b3d3e0bd"
+    },
+    "src/bwt/compactfmi.h": {
+      "base_sha256": "de6fc8be928ecae26e13a91cdb71be9d4a5d0f52f8039bfcf8dc4d041b1a1db0",
+      "patched_sha256": "81b96bb4308649dc2b9aa4f9db21fe7e188e68297181c9790e834f47b3d3e0bd"
+    },
+    "src/bwt/fmicommon.h": {
+      "base_sha256": "5abc21e335d602bdf59d360f8c93cd36c1adfbd0a956bfbf96ec2362e9bbbdf5",
+      "patched_sha256": "932d37e14bad3b63a7cbad168e784d30477aa4e9bd157780327c49fdccb71bad"
+    },
+    "src/bwt/compactfmi.c": {
+      "base_sha256": "275b2f8f296b3da97865c49c6ff8c1304d419e1ada7017a07fbed22b34a619b8",
+      "patched_sha256": "ce19a9aab36b80f1444f8fb7bd76544c64652b52fabc0e0dce7095f3e36cbdb2"
+    },
+    "src/bwt/suffixArray.h": {
+      "base_sha256": "dc9d483b14b24aaeb9856aca2955d993aae2c4daa85ddddb86a975be30fb326c",
+      "patched_sha256": "34e2deb279457dc3cffc86bcb0369f1a25b3423885bc55fe41adddce88036425"
+    },
+    "src/bwt/suffixArray.c": {
+      "base_sha256": "32b86ed55395734c21f54eef601c214ba55e457f7b992b25c60fd467eb2411aa",
+      "patched_sha256": "62a720930b393e11a9e9b24f87680f4c008e14649c7334589b1a3714b34248e5"
+    },
+    "src/bwt/bwt.h": {
+      "base_sha256": "4322b81885e29a67628a2842d27fd7189f5cf7e7b6ce10c4d5b921bd2541c605",
+      "patched_sha256": "106ee171072cddd89da0d30992f1116085e35c830535a39c9bfc40c7c8ffcb93"
+    },
+    "src/bwt/bwt.c": {
+      "base_sha256": "b42cb98856ef1723413f11bd41ed0e5cbe2be8cbe2f4ac4e7f20b0eaf7fc6aaa",
+      "patched_sha256": "d44ce8f871fae3f592829b5ef4006cc2f62cced2bb4f41882b0456febe6e78bb"
+    }
+  },
+  "protocols": [
+    "kaiju-mem-lengths-v2",
+    "kaiju-index-in-place-v1",
+    "kaiju-index-last-checkpoint-v1"
+  ],
+  "status": "experimental",
+  "ordinary_mode_preserved": true,
+  "output_chunk_threshold_bytes": 65536,
+  "complete_lines_only": true,
+  "thread_chunks_may_interleave": true,
+  "based_on": "global-search-mem-lengths-v2",
+  "notes": "v3, and the walk of get_suffix goes on past the last checkpoint kaiju-mkbwt counts out of an index whose sequence count is a multiple of 32: the places of about 32 positions of one protein, which plain Kaiju gives as places in protein 0. Every other row is v3's (v2's).",
+  "equivalence_certified": false
+}

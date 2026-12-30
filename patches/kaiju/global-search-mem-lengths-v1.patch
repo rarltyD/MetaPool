@@ -1,0 +1,194 @@
+--- a/src/ConsumerThread.cpp
++++ b/src/ConsumerThread.cpp
+@@ -2,6 +2,9 @@
+  * Kaiju is licensed under the GPLv3, see the file LICENSE. */
+ 
+ #include "ConsumerThread.hpp"
++#include <fstream>
++
++extern bool kaiju_mem_lengths; // immutable after CLI parsing, before workers start
+ 
+ ConsumerThread::ConsumerThread(ProducerConsumerQueue<ReadItem*>* workQueue, Config * config) {
+ 
+@@ -631,6 +634,7 @@
+ 	ReadItem * item = NULL;
+ 	while(myWorkQueue->pop(&item)) {
+ 		assert(item != NULL);
++		if (kaiju_mem_lengths && output.tellp() >= 65536) flush_output();
+ 		read_count++;
+ 		if(read_count > 20000) {
+ 			flush_output();
+@@ -711,6 +715,42 @@
+ 
+ 		if(config->debug) std::cerr << fragments.size()  << " fragments found in the read."<< "\n";
+ 
++if (kaiju_mem_lengths) {
++    // MEM v2 pass 1: local longest match per endpoint, no occurrences. The
++    // coordinator takes the maximum over all parts and replays greedyExact.
++    output << "O\t" << item->name << "\t" << query_len << "\n";
++    unsigned int fragment_no = 0;
++    while (Fragment * t = getNextFragment(0)) {
++        output << "F\t" << item->name << "\t" << fragment_no << "\t" << t->seq << "\n";
++        std::vector<char> seq(t->seq.begin(), t->seq.end());
++        translate2numbers((uchar *)seq.data(), (unsigned int)seq.size(), config->astruct);
++        output << "M\t" << item->name << "\t" << fragment_no << "\t";
++        const int lowest = (int)config->min_fragment_length - 1;
++        bool first_value = true;
++        for (int j = (int)seq.size()-1; j >= 0 && j >= lowest; --j) {
++            IndexType interval[2];
++            int i = j;
++            InitialSI(config->fmi, seq[i], interval);
++            while (i-- > 0) {
++                if (UpdateSI(config->fmi, seq[i], interval, NULL) == 0) break;
++            }
++            i += 1;
++            output << (first_value ? "" : ",") << j-i+1;
++            first_value = false;
++            if (i <= 1) break; // stock early stop: no later endpoint is needed
++        }
++        output << "\n";
++        if (output.tellp() >= 65536) flush_output();
++        ++fragment_no;
++        delete t;
++    }
++    output << "U\t" << item->name << "\t0\n"; // terminal protocol marker
++    if (output.tellp() >= 65536) flush_output();
++    delete item;
++    clearFragments();
++    continue;
++}
++
+ 		if(config->mode == MEM) {
+ 			lca = classify_length();
+ 		}
+@@ -875,3 +915,63 @@
+ }
+ 
+ 
++
++
++// MEM v2 pass 2: occurrences of final matches, first occurrence per taxon ID in
++// suffix-array order, stopping like ids_from_SI (more than max_match_ids IDs).
++int kaiju_mem_listing_run(Config * config, const std::string & filename, std::ostream * out) {
++    std::ifstream requests(filename);
++    if (!requests.is_open()) {
++        std::cerr << "Could not open MEM listing requests " << filename << std::endl;
++        return EXIT_FAILURE;
++    }
++    std::string line;
++    unsigned long line_no = 0;
++    while (std::getline(requests, line)) {
++        ++line_no;
++        if (line.empty()) continue;
++        std::vector<std::string> field;
++        size_t start = 0, tab;
++        while ((tab = line.find('\t', start)) != std::string::npos) {
++            field.push_back(line.substr(start, tab - start));
++            start = tab + 1;
++        }
++        field.push_back(line.substr(start));
++        if (field.size() != 5 || field[0] != "R" || field[4].empty()) {
++            std::cerr << "Malformed MEM listing request at line " << line_no << std::endl;
++            return EXIT_FAILURE;
++        }
++        const std::string & key = field[1] + "\t" + field[2] + "\t" + field[3];
++        std::vector<char> seq(field[4].begin(), field[4].end());
++        translate2numbers((uchar *)seq.data(), (unsigned int)seq.size(), config->astruct);
++        IndexType interval[2];
++        int i = (int)seq.size() - 1;
++        InitialSI(config->fmi, seq[i], interval);
++        bool found = interval[1] > interval[0];
++        while (found && i-- > 0) {
++            if (UpdateSI(config->fmi, seq[i], interval, NULL) == 0) found = false;
++        }
++        if (!found) {
++            *out << "Z\t" << key << "\t0\tabsent\n";
++            continue;
++        }
++        std::set<uint64_t> ids;
++        const char * status = "exhausted";
++        for (IndexType rank = interval[0]; rank < interval[1]; ++rank) {
++            if (ids.size() > config->max_match_ids) { status = "capped"; break; }
++            int iseq;
++            IndexType pos;
++            get_suffix(config->fmi, config->bwt->s, rank, &iseq, &pos);
++            uint64_t id = ULONG_MAX;
++            const char * pch = strrchr(config->bwt->s->ids[iseq], '_');
++            id = strtoul(pch != NULL ? pch + 1 : config->bwt->s->ids[iseq], NULL, 10);
++            if (id == ULONG_MAX) continue; // stock skips unparsable names
++            if (ids.insert(id).second) {
++                *out << "L\t" << key << "\t" << config->bwt->s->seqTermOrder[iseq] << "\t" << pos
++                     << "\t" << id << "\t" << (uint64_t)(interval[1] - interval[0]) << "\n";
++            }
++        }
++        *out << "Z\t" << key << "\t" << ids.size() << "\t" << status << "\n";
++    }
++    return EXIT_SUCCESS;
++}
+--- a/src/kaiju.cpp
++++ b/src/kaiju.cpp
+@@ -49,6 +49,10 @@
+ 
+ void usage(char *progname);
+ 
++bool kaiju_mem_lengths = false; // MEM v2 pass 1, immutable after CLI parsing
++bool kaiju_mem_listing = false; // MEM v2 pass 2
++int kaiju_mem_listing_run(Config * config, const std::string & filename, std::ostream * out);
++
+ int main(int argc, char** argv) {
+ 
+ 
+@@ -71,7 +75,7 @@
+ 	// --------------------- START ------------------------------------------------------------------
+ 	// Read command line params
+ 	int c;
+-	while ((c = getopt(argc, argv, "a:hdpxXvn:m:e:E:l:t:f:i:j:s:z:o:")) != -1) {
++	while ((c = getopt(argc, argv, "a:hdpxXWQvn:m:e:E:l:t:f:i:j:s:z:o:")) != -1) {
+ 		switch (c)  {
+ 			case 'a': {
+ 									if("mem" == std::string(optarg)) {
+@@ -88,6 +92,10 @@
+ 				usage(argv[0]);
+ 			case 'd':
+ 				debug = true; break;
++			case 'W':
++				kaiju_mem_lengths = true; break;
++			case 'Q':
++				kaiju_mem_listing = true; break;
+ 			case 'v':
+ 				verbose = true; break;
+ 			case 'p':
+@@ -201,6 +209,10 @@
+ 	if(paired && config->input_is_protein) { error("Protein input only supports one input file."); usage(argv[0]); }
+ 	if(config->use_Evalue && config->mode == MEM) { error("E-value calculation is only possible in Greedy run mode."); usage(argv[0]); }
+ 
++	if((kaiju_mem_lengths || kaiju_mem_listing) && config->mode != MEM) { error("-W and -Q require MEM mode."); usage(argv[0]); }
++	if(kaiju_mem_lengths && kaiju_mem_listing) { error("-W and -Q cannot be combined."); usage(argv[0]); }
++	if(kaiju_mem_listing && paired) { error("-Q reads one request file, not paired input."); usage(argv[0]); }
++
+ 	if(verbose) {
+ 		std::cerr << "Parameters: \n";
+ 		std::cerr << "  run mode: "  << ((config->mode==MEM) ? "MEM" : "Greedy") << "\n";
+@@ -245,6 +257,13 @@
+ 	}
+ 	else {
+ 		config->out_stream = &std::cout;
++	}
++
++	if(kaiju_mem_listing) {
++		const int code = kaiju_mem_listing_run(config, in1_filename, config->out_stream);
++		config->out_stream->flush();
++		if(output_filename.length() > 0) { ((std::ofstream*)config->out_stream)->close(); }
++		return code;
+ 	}
+ 
+ 	ProducerConsumerQueue<ReadItem*>* myWorkQueue = new ProducerConsumerQueue<ReadItem*>(500);
+@@ -445,6 +464,8 @@
+ 	fprintf(stderr, "   -x            Enable SEG low complexity filter (enabled by default)\n");
+ 	fprintf(stderr, "   -X            Disable SEG low complexity filter\n");
+ 	fprintf(stderr, "   -p            Input sequences are protein sequences\n");
++	fprintf(stderr, "   -W            MEM v2 pass 1: local match lengths per endpoint (not classifications)\n");
++	fprintf(stderr, "   -Q            MEM v2 pass 2: -i is a request file; list first occurrence per taxon\n");
+ 	fprintf(stderr, "   -v            Enable verbose output\n");
+ 	//fprintf(stderr, "   -d            Enable debug output.\n");
+ 	exit(EXIT_FAILURE);

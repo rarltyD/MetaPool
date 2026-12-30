@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "name": "cutadapt",
+  "version": "5.2",
+  "license": "MIT",
+  "python": "CPython 3.12, x86-64 Linux, glibc 2.28 or newer",
+  "wheels": {
+    "backports_zstd-1.9.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "url": "https://files.pythonhosted.org/packages/28/93/08814055f3cfc7b94bc47480b3d01dc216f15193ac34cc03ebd13cf5150d/backports_zstd-1.9.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "30d3589e6aeee6253a06333efc5452b8eef96e8f2deca6c6fea532bcf01eed32",
+      "size_bytes": 498930,
+      "license": "PSF-2.0"
+    },
+    "cutadapt-5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "url": "https://files.pythonhosted.org/packages/65/97/a64e447ba9e891e765393ce8606119f0247c9a8dd6fccbabd8adea21bb44/cutadapt-5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "b851f4d651dc86f2826c22b8a302505e1e0ef80cd73330c6db69892e0f677dce",
+      "size_bytes": 281061,
+      "license": "MIT"
+    },
+    "dnaio-1.2.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "url": "https://files.pythonhosted.org/packages/33/f9/38129f4f50be3464121a824afe59da56d6846c9af959fd5353e2dc4b5bc8/dnaio-1.2.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "8fb2ae969c656dc60e4a6b9c3dcd697223f2d765c576f2ec20f872857499d907",
+      "size_bytes": 107533,
+      "license": "MIT"
+    },
+    "isal-1.9.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "url": "https://files.pythonhosted.org/packages/f5/89/5d88602efe6d8ca657d8097377a158cd0da9b2ce1459c6223d917e06ca57/isal-1.9.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "98cc2ca8a16fbdb5d088df3496e3fe3fd1780635f51fe15774e6712c69b9bfe8",
+      "size_bytes": 302401,
+      "license": "PSF-2.0"
+    },
+    "xopen-2.1.0-py3-none-any.whl": {
+      "url": "https://files.pythonhosted.org/packages/c1/d7/f27df80071464ea76f092f77e6801534f36c83ab1c24efed885e36166cc1/xopen-2.1.0-py3-none-any.whl",
+      "sha256": "0d01d2183e7496594cbed022b1d89a0a7f4e03900da1b8d59047322a5140a66d",
+      "size_bytes": 17120,
+      "license": "MIT"
+    },
+    "zlib_ng-1.1.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "url": "https://files.pythonhosted.org/packages/3a/f0/3be09ace0a317461686f266a8179a39972898bcdd32de7f15e9ffe483559/zlib_ng-1.1.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "69dd8c72c2e04dfefa86a0d71d79cbe5ec918629469cd91b6e55cea4c945f845",
+      "size_bytes": 147647,
+      "license": "PSF-2.0"
+    }
+  },
+  "used_for": "MetaGenus: cutting the primers off the reads, and the reference to what lies between them; run as a separate process",
+  "downloaded": "2026-12-24 from PyPI, with the owner's consent; the copies are kept outside the repository"
+}
