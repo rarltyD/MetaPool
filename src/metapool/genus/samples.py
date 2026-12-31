@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 
+from metapool.core.files import file_marks
 from metapool.genus.route import Sample
 from metapool.genus.words import GenusError
 
@@ -123,10 +124,7 @@ def checked(samples: list[Sample]) -> list[Sample]:
         for path, given in zip(sample.files, sample.given):
             if not path.is_file():
                 raise GenusError("There is no file {file}", file=given)
-            # Two names of one file (hard links) resolve apart, and the same reads would be counted twice. Where
-            # the file system gives no number of its own (0), there is nothing to tell them by.
-            about = path.stat()
-            marks = {path.resolve()} | ({(about.st_dev, about.st_ino)} if about.st_ino else set())
+            marks = file_marks(path)        # the same reads would be counted twice
             if seen & marks:
                 raise GenusError("One file is given twice: {file}", file=given)
             seen |= marks

@@ -58,6 +58,16 @@ JSON). `METAPOOL_RUNTIME` also sets the runtime of `metacleaner`. `runs --last N
 `samples.tsv` — one line per sample, tab-separated: `label<TAB>R1[<TAB>R2]`; paths may be relative to
 the table itself. Up to 64 samples; all single-end or all paired.
 
+### Trim the reads before an analysis
+
+```powershell
+.\tools\MetaPool-cli.cmd trim --samples G:\samples.tsv --out G:\trimmed
+```
+
+Cuts the adapters and the poor tails off the reads of every sample with fastp and writes the trimmed files into the new folder `--out`; the samples' own
+files are only read. `-1`, `-2` and `--samples` are those of `run`. Settings: `--adapters` (`auto`, `truseq`, `nextera`, `mgi`, `none` or letters),
+`--tail-quality` 20, `--shortest` 33, `--poly-g` (`auto`, `yes`, `no`). When it is worth it, and what it cuts exactly: [trimming.md](trimming.md).
+
 ### Resume a stopped analysis
 
 ```powershell

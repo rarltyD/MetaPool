@@ -12,7 +12,7 @@ job gives the same answer as on Windows.
 | Memory | as on Windows, for one part of the database ([requirements](requirements.md)); all of the computer's memory can be used, nothing is kept for Windows |
 | Disk | 3 GB for MetaPool, and the database: tens to hundreds of GB, on a Linux file system (ext4, xfs, btrfs), not exFAT or NTFS |
 | For the window | Python 3.10 or newer with Tk from your system: `sudo apt install python3-tk` on Ubuntu, `sudo dnf install python3-tkinter` on Fedora. The command line needs neither |
-| For the Krona charts | perl with its usual modules, which nearly every Linux has; without it everything but the charts works |
+| For the Krona charts, and for fungi in MetaGenus | perl with its usual modules, which nearly every Linux has; without it everything but the charts and ITSx works |
 
 The search programs and the worker's Python bring their own libraries, the C library included, so they do not depend on
 the version of your Linux.

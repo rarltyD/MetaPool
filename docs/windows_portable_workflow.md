@@ -19,7 +19,7 @@ No system Python is needed. Kaiju does not run in this folder: it runs in the se
    paths, so keep the folder path short.
 2. Release folder on a new PC: run `Install-MetaPool.cmd --location <large disk>\MetaPool\wsl` once; later releases:
    `Install-MetaPool.cmd --update`.
-3. Open `MetaPool.exe` (the window), `MetaCleaner.exe` (host read removal) or `MetaGenus.exe` ([bacteria by the 16S gene](metagenus.md)).
+3. Open `MetaPool.exe` (the window), `MetaCleaner.exe` (host read removal) or `MetaGenus.exe` ([amplicon reads](metagenus.md)).
    `MetaPool-cli.cmd`, `MetaCleaner-cli.cmd` and `MetaGenus-cli.cmd` in `tools\` are the command lines ([cli.md](cli.md)).
 4. To try it: Database & runtime → Install tiny example. The examples are artificial sequences for checking, not a
    biological reference.

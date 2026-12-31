@@ -38,7 +38,6 @@ class CleanerApp(program.ProgramWindow):
         self.samples: list[tuple[str, str, str | None]] = []
         self.cleaned: list[dict] = []           # what lies in the folder of results, the newest first
         self.out_folder = results_folder(project_root)
-        self._table: Path | None = None         # of the samples, for the command that runs
         # made once: a change of the language builds the window again around them
         self.host_id = ""
         self.threads = tk.StringVar(root, str(max(1, (os.cpu_count() or 2) - 1)))
@@ -80,7 +79,9 @@ class CleanerApp(program.ProgramWindow):
         widgets.Words(block.body, textvariable=self.host_text, style="Muted.TLabel").pack(fill="x", pady=px(7, 0))
 
     def _samples_block(self, page: ttk.Frame) -> None:
-        block = widgets.Block(page, t("Samples"), padding=0)
+        block = widgets.Block(page, t("Samples"), padding=0, help=t(
+            "A read of the host is known by its whole length, so one with an adapter or a poor tail at its end stays. Trim such reads first: “Trim…” "
+            "in MetaPool."))
         block.pack(fill="x", pady=px(0, widgets.GAP))
         for text, command in ((t("Add sample…"), self.add_sample), (t("From folder…"), self.add_folder),
                               (t("Remove"), self.remove_sample), (t("Clear list"), self.clear_samples)):
@@ -387,7 +388,7 @@ class CleanerApp(program.ProgramWindow):
             # which the reader strips off again: no sample of the window's list is left out of the cleaning.
             table.write_text("".join(f"{' ' if name.startswith('#') else ''}{name}"
                                      f"\t{linux_form(Path(first))}\t{linux_form(Path(second)) if second else ''}\n"
-                                     for name, first, second in self.samples), encoding="utf-8")
+                                     for name, first, second in self.samples), encoding="utf-8-sig")       # as it is read: a name may begin with that sign too
         except OSError as error:  # a drive that is not there: the button did nothing, without a word
             self.say(t("Not done: {reason}", reason=error), failed=True)
             return
@@ -409,9 +410,7 @@ class CleanerApp(program.ProgramWindow):
             self.say(event["message"], failed=True)
 
     def _done(self, kind: str, code: int, reason: str) -> None:
-        if self._table is not None:
-            self._table.unlink(missing_ok=True)
-            self._table = None
+        self._drop_table()
         if kind == "clean":
             self.refresh_cleaned()
         if code:

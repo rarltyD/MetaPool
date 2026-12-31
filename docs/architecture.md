@@ -25,7 +25,9 @@ flowchart TD
 | Layer | Modules | Responsibility |
 |---|---|---|
 | Window | `gui/app.py`, `gui/i18n.py` + `gui/locales/`, `gui/theme.py`, `gui/samples.py`, `gui/run_log.py` | Forms, history, results, comparisons; every text through `t()` in 10 languages. Never runs Kaiju itself. |
+| Trimming | `trim/`, `gui/trim_window.py` | Adapters and poor tails cut with fastp into a new folder, every read counted, `trimming.json` ([trimming.md](trimming.md)); from the window's list of samples or `metapool trim`. |
 | MetaCleaner | `cleaner/` | Host databases (Bowtie2 index of a genome + PhiX), cleaning per sample, `cleaning.json`; its own window and command line. |
+| MetaGenus | `genus/` | Amplicon reads of one marker: from the primers to the tables and a report ([amplicon_design.md](amplicon_design.md)); its own window, command line and references. |
 | Client | `platform/wsl_client.py`, `platform/wsl.py`, `platform/wsl_installation.py` | Starts and checks the pinned worker, sends JSON requests, keeps verified local copies of results. |
 | Worker | `runtime/wsl_worker.py`, `runtime/wsl_databases.py` | The only owner of Linux jobs, locks and files; checks every file of the runtime by SHA-256 before use. |
 | Jobs | `runtime/jobs.py`, `runtime/mem_v2_jobs.py`, `runtime/greedy_jobs.py`, `runtime/parallel_parts.py`, `runtime/helpers.py`, `runtime/final_tables.py`, `runtime/selection.py`, `runtime/resources.py` | A job pins its build, database, inputs and settings; every part is searched; checkpoints let a stopped job resume without repeating finished parts. |

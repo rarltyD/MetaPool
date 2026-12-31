@@ -14,6 +14,7 @@ databases, run history) and the same job code, so a job gives the same result.
   metapool export RUN --out FOLDER      save the results folder of a finished analysis again
   metapool runs                         analyses of the runtime (the window's history too)
   metapool compare --run RUN --kaiju-out other.out   a result against another Kaiju output
+  metapool trim -1 R1 [-2 R2] --out FOLDER   cut the adapters and poor ends off reads (metapool trim --help)
 
 Paths may be Windows paths (C:\\folder\\file): they are read as /mnt/c/folder/file.
 The runtime: --runtime, else the environment variable METAPOOL_RUNTIME, else the newest
@@ -38,6 +39,7 @@ import time
 
 from metapool import __version__
 from metapool import display_version as shown_version
+from metapool.core.files import file_marks
 from metapool.core.models import KaijuProfile
 from metapool.runtime.selection import auto_build, complete_runtimes
 
@@ -152,11 +154,11 @@ def read_samples(args) -> tuple[list[tuple[Path, Path | None]], list[str]]:
         for path in pair:
             if path is not None and not path.is_file():
                 raise Refused(f"No such file: {path}")
-    seen = set()
+    seen: set = set()
     for path in (path for pair in samples for path in pair if path is not None):
-        if (file := path.resolve()) in seen:        # its reads would be counted twice, or be their own mates
+        if seen & (marks := file_marks(path)):      # its reads would be counted twice, or be their own mates
             raise Refused(f"One file is given twice: {path}")
-        seen.add(file)
+        seen |= marks
     from metapool.gui.samples import unique_labels
     return samples, unique_labels(labels)
 
@@ -641,6 +643,7 @@ def parser() -> argparse.ArgumentParser:
     runs = commands.add_parser("runs", parents=[common], help="analyses of the runtime")
     runs.add_argument("--last", type=int, default=20, help="how many (default 20)")
     runs.set_defaults(handler=command_runs)
+    commands.add_parser("trim", help="cut the adapters and poor ends off reads (metapool trim --help)")
     compare = commands.add_parser("compare", parents=[common], help="a finished analysis against another Kaiju output")
     compare.add_argument("--run", required=True, help="run ID (see `metapool runs`)")
     compare.add_argument("--kaiju-out", required=True, help="the other Kaiju output (kaiju.out, also .gz)")
@@ -651,6 +654,10 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["trim"]:        # a program of its own, which the window starts as well
+        from metapool.trim import cli as trim
+        return trim.main(argv[1:])
     args = parser().parse_args(argv)
     if not sys.platform.startswith("linux"):
         print("metapool: this command runs inside the MetaPool Linux system; on Windows use tools\\MetaPool-cli.cmd",

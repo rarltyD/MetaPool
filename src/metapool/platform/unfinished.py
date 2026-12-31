@@ -1,6 +1,7 @@
 """Folders under a name of their own until they are whole, each as large as what it holds: the window's copy of an analysis's
 results while it comes from Linux (`.<run>.transfer-…`), a results folder while it is saved (`.MetaPool_<run>.partial-…`),
-MetaCleaner's cleaned reads and host database (`.….cleaning-…`, `.….building-…`), a ready index copied in (`.….importing-…`).
+MetaCleaner's cleaned reads and host database (`.….cleaning-…`, `.….building-…`), trimmed reads (`.….trimming-…`), a ready index
+copied in (`.….importing-…`).
 
 A failure or Stop deletes such a folder. A program that is killed, or a computer switched off, cannot. So its maker claims
 it before it makes it: a file in the claims folder, named by the digits at the end of the folder's name, says where the folder
@@ -21,7 +22,7 @@ from metapool.core.winpaths import io_path
 from metapool.runtime.store import JobError, exclusive_file
 
 FOLDER = ("work", "_unfinished")    # in a runtime's work folder a name without «_» would be a job's
-NAME = re.compile(r"\.[^/\\]{1,240}\.(?:transfer|partial|cleaning|building|importing)-([0-9a-f]{8,32})")
+NAME = re.compile(r"\.[^/\\]{1,240}\.(?:transfer|partial|cleaning|building|trimming|importing)-([0-9a-f]{8,32})")
 _ALL = "claims.lock"                # held for an instant: while a claim is made, and while a sweep looks
 _DAY = 86400.0
 

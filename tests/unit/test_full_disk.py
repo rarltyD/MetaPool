@@ -7,6 +7,8 @@ import sys
 import tempfile
 import unittest
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from metapool.database.format import OWN_LETTERS, check_bwt_and_sa, check_fmi  # noqa: E402

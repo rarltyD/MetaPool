@@ -285,6 +285,32 @@ class ShowTests(Window):
         self.beat()
         self.assertIsNone(self.root.grab_current())
 
+    def test_a_dialog_that_cannot_hold_the_others_yet_asks_again(self):
+        """X11 refuses it until the desktop has put the dialog on the screen."""
+        self.beat()
+        self.there(self.root)
+        real, tries = tk.Toplevel.grab_set, []
+
+        def refused_twice(window):
+            tries.append(window)
+            if len(tries) < 3:
+                raise tk.TclError("grab failed: window not viewable")
+            real(window)
+        with patch.object(tk.Toplevel, "grab_set", refused_twice):
+            dialog = smooth.dialog(self.root, "x", grab=True)
+            until = time.monotonic() + 20                   # it asks ten times a second, and a busy machine draws the dialog late
+            while len(tries) < 3 and time.monotonic() < until:
+                self.beat(0.05)
+        self.assertEqual((len(tries), str(self.root.grab_current())), (3, str(dialog)))
+        with patch.object(tk.Toplevel, "grab_set", lambda window: tries.append(window) or real(second)):       # another one has taken its turn meanwhile
+            dialog.destroy()
+            second = tk.Toplevel(self.root)
+            self.beat(0.1)
+            smooth._grab(second, None)
+            third = tk.Toplevel(self.root)
+            smooth._grab(third, None)
+        self.assertEqual((len(tries), str(self.root.grab_current())), (4, str(second)))
+
     def test_a_dialog_and_a_hint_stay_on_the_monitor_of_their_window(self):
         self.beat()
         self.there(self.root)

@@ -118,6 +118,8 @@ class CliTests(unittest.TestCase):
             refused["one file as both mates"] = base + ["-1", str(root / "a_R1.fq.gz"), "-2", str(root / "a_R1.fq.gz")]
             refused["one file in two samples"] = base + ["-1", str(root / "a_R1.fq.gz"), "-1", str(root / "b_R1.fq.gz"), "-1",
                                                          str(root / "a_R1.fq.gz")]
+            (root / "again_R2.fq.gz").hardlink_to(root / "a_R1.fq.gz")
+            refused["one file under two names"] = base + ["-1", str(root / "a_R1.fq.gz"), "-2", str(root / "again_R2.fq.gz")]
             for name, argv in refused.items():
                 with self.subTest(case=name), self.assertRaises(cli.Refused):
                     cli.read_samples(parse(argv))

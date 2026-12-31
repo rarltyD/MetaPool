@@ -6,7 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from metapool.cleaner.provenance import before_cleaning, cleaning_folders, find_cleaning, samples_cleaning
+from metapool.cleaner.provenance import before_cleaning, trimmed_after, cleaning_folders, find_cleaning
+from metapool.trim.provenance import samples_history
 
 
 def write_cleaning(folder: Path, files: dict[str, bytes], *, paired: bool, records=100, removed=60) -> None:
@@ -101,20 +102,20 @@ class ProvenanceTests(unittest.TestCase):
                 self.assertIsNone(found, layout)
         (self.folder / "cleaning.json").write_text(json.dumps([good]), encoding="utf-8")  # not an object
         self.assertIsNone(find_cleaning(self.folder / "S1.clean.fq.gz"))
-        self.assertIsNone(samples_cleaning([{"number": 1, "label": "S1",
-                                              "r1": str(self.folder / "S1.clean.fq.gz"), "r2": None}]))
+        self.assertEqual(samples_history([{"number": 1, "label": "S1", "r1": str(self.folder / "S1.clean.fq.gz"), "r2": None}]),
+                         {"cleaning": None, "trimming": None})
 
     def test_totals_only_when_every_sample_was_cleaned(self):
         write_cleaning(self.folder, {"S1.clean.fq.gz": b"reads"}, paired=False)
         (self.folder / "S2.fq").write_bytes(b"x")
         samples = [{"number": 1, "label": "S1", "r1": str(self.folder / "S1.clean.fq.gz"), "r2": None},
                    {"number": 2, "label": "S2", "r1": str(self.folder / "S2.fq"), "r2": None}]
-        cleaning = samples_cleaning(samples)
+        cleaning = samples_history(samples)["cleaning"]
         self.assertEqual(before_cleaning(cleaning, 1), 100)
         self.assertIsNone(before_cleaning(cleaning, 2))
         self.assertIsNone(before_cleaning(cleaning, None))  # a mixed total would mean nothing
         self.assertEqual(before_cleaning(cleaning[:1], None), 100)
-        self.assertIsNone(samples_cleaning(samples[1:]))
+        self.assertIsNone(samples_history(samples[1:])["cleaning"])
 
     def test_run_log_lines(self):
         from metapool.gui import i18n
@@ -123,7 +124,9 @@ class ProvenanceTests(unittest.TestCase):
         samples = [{"number": 1, "label": "S1", "r1": str(self.folder / "S1.clean.fq.gz"), "r2": None}]
         try:
             i18n.set_language("ru")
-            lines = cleaning_lines(samples_cleaning(samples), samples, 40, 30)
+            cleaning = samples_history(samples)["cleaning"]
+            lines = cleaning_lines(cleaning, samples, 40, 30)
+            then = "\n".join(cleaning_lines([{**cleaning[0], "kept_after_trimming": 38}], samples, 38, 30))
         finally:
             i18n.set_language("ru")
         text = "\n".join(lines)
@@ -131,6 +134,9 @@ class ProvenanceTests(unittest.TestCase):
         self.assertIn("Apis mellifera (GCF_003254395.2)", text)
         self.assertIn("все прочтения до очистки — 100; после очистки (вход MetaPool) — 40; классифицированные — 30", text)
         self.assertEqual(cleaning_lines(None, samples, 40, 30), [])
+        self.assertIn("после очистки 40", then)         # trimmed then: what came to MetaPool is less than the cleaning left
+        self.assertIn("до очистки — 100; после очистки и обрезки (вход MetaPool) — 38;", then)
+        self.assertEqual([trimmed_after(some) for some in (None, [None], cleaning, [None, {"kept_after_trimming": 1}])], [False, False, False, True])
 
 
 if __name__ == "__main__":

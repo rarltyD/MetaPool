@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.platform import process
 from metapool.platform.process import ProcessRunner, _private_mb
 from metapool.results.greedy_replay import (all_parts_memory_mb, coordinator_memory_mb, minimum_memory_mb,

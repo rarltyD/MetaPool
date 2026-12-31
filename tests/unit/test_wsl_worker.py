@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.core.models import RunState
 from metapool.engines.kaiju.registry import EngineRegistry, sha256_file
 from metapool.gui.contracts import ProgressEvent

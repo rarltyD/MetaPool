@@ -1,9 +1,10 @@
-"""The MetaGenus window: from the reads of the 16S gene to a report.
+"""The MetaGenus window: from the reads of a marker gene (16S, 18S, ITS) to a report.
 
 In the frame that the three programs share (gui/shell.py): a new analysis, the reference databases, the finished analyses.
 The work is done by MetaGenus's command line inside Linux (gui/program.py). Every analysis goes to a folder of its own in
 <MetaPool folder>/MetaGenus-results. What was chosen and typed stays for the next start in work/genus-window.json: the
-groups of a hundred samples are not typed twice.
+groups of a hundred samples are not typed twice. The gene is chosen first: the primers, the references and some settings are
+of a gene, and those of the others wait until it is chosen again.
 """
 
 from __future__ import annotations
@@ -21,7 +22,8 @@ import uuid
 import webbrowser
 
 from metapool.genus import NAME, primers, reference, results_folder, samples as sample_table
-from metapool.genus.route import Sample, Settings, out_of_range
+from metapool.genus.genes import GENES
+from metapool.genus.route import Sample, Settings, about, out_of_range
 from metapool.genus.words import GenusError, Text, number
 from metapool.gui import i18n, program, smooth, theme, widgets
 from metapool.gui.debug_window import size_text
@@ -30,18 +32,31 @@ from metapool.gui.program import linux_form, windows_path
 from metapool.gui.theme import px
 
 OPTIONS = [item for item in fields(Settings) if item.name != "pair"]
+WORDS = [item.name for item in OPTIONS if isinstance(item.default, str)]
 IN_SIGHT = ("primers_cut", "both_directions")  # shown without «More settings»: they depend on who made the reads
 FASTQ = re.compile(r"\.(fastq|fq)(\.gz)?$", re.IGNORECASE)
-SILVA = "https://ftp.arb-silva.de/current/Exports/"
 
 
 class Linux(program.Linux):
     package = "genus"
 
 
-def pair_names() -> dict[str, str]:
-    """{the key of a pair of primers: how the window calls it}."""
-    return {**{key: f"{pair.region}, {pair.names}" for key, pair in primers.PAIRS.items()}, primers.CUSTOM: t("Primers of your own")}
+def region_name(region: str) -> str:
+    """V4 is the name of a region of both genes, and only of the 18S do we write which. The whole ITS has no name that says so."""
+    return t("whole ITS") if region == "ITS" else region.removeprefix("18S-")
+
+
+def pair_name(pair: primers.Pair) -> str:
+    return f"{region_name(pair.region)}, {pair.names}"
+
+
+def pair_names(gene: str) -> dict[str, str]:
+    """{the key of a pair of primers of this gene: how the window calls it}."""
+    return {**{key: pair_name(pair) for key, pair in primers.PAIRS.items() if pair.gene == gene}, primers.CUSTOM: t("Primers of your own")}
+
+
+def usual_pair(gene: str) -> str:
+    return next(key for key, pair in primers.PAIRS.items() if pair.gene == gene)
 
 
 def sentence(text: str) -> str:
@@ -78,7 +93,7 @@ def finished_analyses(folder: Path) -> list[dict]:
             counts = [sample["counts"] for sample in record["samples"]]
             found.append({"folder": path, "name": record["name"], "when": datetime.fromisoformat(record["finished_utc"]).astimezone(),
                           "samples": len(counts), **{key: sum(count[key] for count in counts) for key in ("reads", "kept")},
-                          "asvs": record["sequences"]["asvs_kept"], "pair": record["settings"]["pair"],
+                          "asvs": record["sequences"]["asvs_kept"], "pair": {"gene": "16S", **record["settings"]["pair"]},
                           "reference": f"{record['reference']['name']} {record['reference']['version']}",
                           "changed": len(record["usual_settings_changed"])})
         except (OSError, ValueError, KeyError, TypeError):
@@ -97,36 +112,38 @@ class GenusApp(program.ProgramWindow):
         self.seen: dict[int, dict] = {}         # what a check found: the numbers of a sample by its place in the list
         self.said: tuple[list, list] = [], []   # and its problems and warnings
         self._asked = self._turn = 0            # the list and the primers that were asked about, and those of now
-        self._table: Path | None = None         # of the samples, for the command that runs
         self._answer: dict = {}                 # the last event of that command
         self._dialog: ReferenceDialog | None = None
         self._loading = self._unfolded = False
         self._newest = ""                       # the folder of the analysis that has just ended
+        self.others = {gene: (usual_pair(gene), "") for gene in GENES}      # the primers and the reference of the genes not chosen now
         # made once: a change of the language builds the window again around them
-        self.pair_key, self.reference_id = tk.StringVar(root, "V3-V4"), tk.StringVar(root)
+        self.gene, self.pair_key, self.reference_id = tk.StringVar(root, "16S"), tk.StringVar(root, "V3-V4"), tk.StringVar(root)
         self.own = {key: tk.StringVar(root) for key in ("forward", "reverse", "shortest", "longest")}
+        self.own_region, self.own_ends = tk.StringVar(root, primers.ITS_REGIONS[0]), tk.BooleanVar(root)    # only of the ITS
         self.job_name, self.threads = tk.StringVar(root, "16S"), tk.StringVar(root, str(max(1, (os.cpu_count() or 2) - 1)))
         self.options = {item.name: tk.BooleanVar(root, item.default) if isinstance(item.default, bool) else
                         tk.StringVar(root, str(item.default)) for item in OPTIONS}
         self.marks = {"label": tk.StringVar(root), "group": tk.StringVar(root), "run": tk.StringVar(root), "control": tk.BooleanVar(root)}
         self._memory = Path(project_root) / "work" / "genus-window.json"
         self._restore()
+        self._gene = self.gene.get()            # the one the page shows
         super().__init__(root, project_root, language=language, linux=linux)
         for key, variable in self.marks.items():
             variable.trace_add("write", lambda *_, key=key: self._mark(key))
         for variable in self.options.values():
             variable.trace_add("write", self._show_changed)
-        for variable in self.own.values():
+        for variable in (*self.own.values(), self.own_region, self.own_ends):
             variable.trace_add("write", self._own_typed)
         self.refresh_references()
         self.refresh_finished()
 
     # ---------------------------------------------------------------- layout
     def _title(self) -> str:
-        return t("MetaGenus — bacteria by the 16S gene")
+        return t("MetaGenus — bacteria, eukaryotes and fungi by a marker gene")
 
     def _first_words(self) -> str:
-        return t("Choose the primers and the reference, and add samples.")
+        return t("Choose the gene, the primers and the reference, and add samples.")
 
     def _sections(self) -> None:
         actions = self.shell.actions
@@ -140,38 +157,46 @@ class GenusApp(program.ProgramWindow):
         self._references_page(self._page(t("Reference databases"), "database", scrolls=False))
         self._finished_page(self._page(t("Results"), "results", scrolls=False))
         self._show_references(self.references)
+        self._show_settings()
         self._show_samples()
         self._show_notes()
-        self._show_changed()
         self._show_finished()
 
     def _primers_block(self, page: ttk.Frame) -> None:
-        block = widgets.Block(page, t("Primers and reference"), help=t(
-            "The primers are the two short pieces of DNA between which the 16S gene was copied; whoever made the reads knows them. "
-            "The reference is a database of 16S genes with the names of their bacteria. It is prepared once, for the primers you use."))
+        block = widgets.Block(page, t("Gene, primers and reference"), help=t(
+            "The gene is what was copied from the DNA of the samples: the 16S of bacteria and archaea, the 18S of eukaryotes, or the ITS, a "
+            "region that tells even near species of fungi apart. The primers are the two short pieces of DNA between which it was copied; "
+            "whoever made the reads knows them. The reference is a database of such genes with the names of the organisms. It is prepared once."))
         block.pack(fill="x", pady=px(0, widgets.GAP))
         self.idle_controls.append(block.tool(t("Prepare reference…"), self.reference_dialog))
-        body, names = block.body, pair_names()
+        body = block.body
+        self.gene_row = widgets.segments(body, self.gene, [(gene.key, gene.who.shown(i18n.language())) for gene in GENES.values()], self._choose_gene)
+        self.gene_row.grid(row=0, column=0, columnspan=2, sticky="w", pady=px(0, 12))
         for column, text in enumerate((t("Primers"), t("Reference"))):
             body.columnconfigure(column, weight=1, uniform="half")
-            ttk.Label(body, text=text).grid(row=0, column=column, sticky="w", padx=px(28 * column, 0), pady=px(0, 3))
-        self.pair_box = ttk.Combobox(body, state="readonly", values=list(names.values()))
-        self.pair_box.current(list(names).index(self.pair_key.get()))
-        self.pair_box.grid(row=1, column=0, sticky="ew")
+            ttk.Label(body, text=text).grid(row=1, column=column, sticky="w", padx=px(28 * column, 0), pady=px(0, 3))
+        self.pair_box = ttk.Combobox(body, state="readonly")
+        self._show_pairs()
+        self.pair_box.grid(row=2, column=0, sticky="ew")
         self.pair_box.bind("<<ComboboxSelected>>", lambda _: self._choose_pair())
         self.reference_box = ttk.Combobox(body, state="readonly")
-        self.reference_box.grid(row=1, column=1, sticky="ew", padx=px(28, 0))
-        self.reference_box.bind("<<ComboboxSelected>>", lambda _: self._choose_reference(self.reference_box.current()))
+        self.reference_box.grid(row=2, column=1, sticky="ew", padx=px(28, 0))
+        self.reference_box.bind("<<ComboboxSelected>>", lambda _: self._choose_reference(self._of_this_gene()[self.reference_box.current()]["id"]))
         self.pair_text, self.reference_text = tk.StringVar(), tk.StringVar()
-        widgets.Words(body, textvariable=self.pair_text, style="Muted.TLabel", first=400).grid(row=2, column=0, sticky="new", pady=px(7, 0))
+        widgets.Words(body, textvariable=self.pair_text, style="Muted.TLabel", first=400).grid(row=3, column=0, sticky="new", pady=px(7, 0))
         self.reference_words = widgets.Words(body, textvariable=self.reference_text, style="Muted.TLabel", first=400)
-        self.reference_words.grid(row=2, column=1, sticky="new", padx=px(28, 0), pady=px(7, 0))
+        self.reference_words.grid(row=3, column=1, sticky="new", padx=px(28, 0), pady=px(7, 0))
         self.cut_button = ttk.Button(body, text=t("Cut it for them"), command=self.cut_reference)
         self.idle_controls.append(self.cut_button)
         self.own_row = widgets.Flow(body, gap=20, line_gap=8)
         for key, text, width in (("forward", t("Forward primer"), 28), ("reverse", t("Reverse primer"), 28),
                                  ("shortest", t("Letters between them, from"), 12), ("longest", t("to"), 12)):
             widgets.field(self.own_row, text, lambda cell, key=key, width=width: ttk.Entry(cell, textvariable=self.own[key], width=width))
+        region = widgets.field(self.own_row, t("What is between them"), lambda cell: widgets.segments(
+            cell, self.own_region, [(name, region_name(name)) for name in primers.ITS_REGIONS])).master
+        ends = self.own_row.add(ttk.Checkbutton(self.own_row, variable=self.own_ends, text=t(
+            "the primers stand at the ends of the region itself, not in the genes beside it")))
+        self.own_of_the_its = region, ends
 
     def _samples_block(self, page: ttk.Frame) -> None:
         block = widgets.Block(page, t("Samples"), padding=0, help=t(
@@ -223,9 +248,9 @@ class GenusApp(program.ProgramWindow):
         widgets.field(row, t("Name of the analysis"), lambda cell: ttk.Entry(cell, textvariable=self.job_name, width=28))
         widgets.field(row, t("CPU threads"), lambda cell: ttk.Entry(cell, textvariable=self.threads, width=12))
         self.setting_words: dict[str, widgets.Words] = {}
-        texts = {item.name: sentence(t(item.metadata["text"])) for item in OPTIONS}
+        self._setting_lines: list[tuple] = []       # (a line or the title of a part, the genes it is for, how it is packed)
         for name in IN_SIGHT:
-            self._setting(block.body, name, texts[name]).pack(fill="x")
+            self._setting(block.body, name).pack(fill="x")
         fold = ttk.Frame(block.body)
         fold.pack(fill="x", pady=px(8, 0))
         self.more_button = ttk.Button(fold, compound="left", style="Link.TButton", command=self._fold_settings, cursor="hand2")
@@ -240,11 +265,14 @@ class GenusApp(program.ProgramWindow):
             self.more.columnconfigure(column, weight=1, uniform="half")
         half = halves[0]
         for item in OPTIONS:
+            genes = set(item.metadata["genes"])
             if item.metadata["part"]:
-                half = halves[item.metadata["part"] in ("Names and what is left out", "Comparing the samples")]
-                ttk.Label(half, text=t(item.metadata["part"]), style="Strong.TLabel").pack(anchor="w", pady=px(12, 3))
+                half, of_the_part = halves[item.metadata["part"] in ("Names and what is left out", "Comparing the samples")], set()
+                title = ttk.Label(half, text=t(item.metadata["part"]), style="Strong.TLabel")
+                self._setting_lines.append((title, of_the_part, {"anchor": "w", "pady": px(12, 3)}))
+            of_the_part |= genes
             if item.name not in IN_SIGHT:
-                self._setting(half, item.name, texts[item.name]).pack(fill="x", pady=1)
+                self._setting_lines.append((self._setting(half, item.name), genes, {"fill": "x", "pady": 1}))
         self._show_fold(self._unfolded)
         saving = widgets.Block(page, t("Save results to"), help=t(
             "Each analysis gets a folder of its own, <name>_<date-time>: report.html, the tables, and run.json with every version, "
@@ -253,18 +281,21 @@ class GenusApp(program.ProgramWindow):
         saving.tool(t("Open folder"), lambda: self.open_folder(self.out_folder))
         widgets.Words(saving.body, text=windows_path(self.out_folder)).pack(fill="x")
 
-    def _setting(self, parent: ttk.Frame, name: str, text: str) -> ttk.Frame:
-        """A line of the settings: a tick or a number, and what it is; a changed one also says what is usual."""
+    def _setting(self, parent: ttk.Frame, name: str) -> ttk.Frame:
+        """A line of the settings: a tick or a number, and what it is (_show_settings); a changed one also says what is usual. A text
+        has the line under its words to itself."""
         line, variable = ttk.Frame(parent), self.options[name]
         line.columnconfigure(1, weight=1)
-        words = widgets.Words(line, text=text)
+        words = widgets.Words(line)
         if isinstance(variable, tk.BooleanVar):
             ttk.Checkbutton(line, variable=variable).grid(row=0, column=0, sticky="nw")
             words.bind("<Button-1>", lambda _: variable.set(not variable.get()))
+        elif name in WORDS:
+            ttk.Entry(line, textvariable=variable, width=20).grid(row=1, column=0, columnspan=2, sticky="ew", pady=px(2, 4))
         else:
             ttk.Entry(line, textvariable=variable, width=7).grid(row=0, column=0, sticky="nw", padx=px(0, 10))
         words.grid(row=0, column=1, sticky="ew", pady=px(2, 0))
-        words.said, self.setting_words[name] = text, words
+        words.said, self.setting_words[name] = "", words
         return line
 
     def _references_page(self, page: ttk.Frame) -> None:
@@ -275,14 +306,15 @@ class GenusApp(program.ProgramWindow):
         self.reference_about = tk.StringVar()
         widgets.foot(block.body, self.reference_about)
         frame, self.reference_tree = widgets.table(block.body, (
-            ("name", t("Name"), 170, "w", True), ("version", t("Version"), 80, "w", True), ("id", t("Short name"), 160, "w", True),
+            ("gene", t("Gene"), 50, "w", False), ("name", t("Name"), 170, "w", True), ("version", t("Version"), 92, "w", True),
+            ("id", t("Short name"), 160, "w", True),
             ("cut", t("Cut for the primers"), 160, "w", True), ("sequences", t("Sequences"), 70, "e", False),
             ("licence", t("Licence"), 110, "w", True), ("size", t("Size"), 60, "e", False)), height=10, edge=False, selectmode="browse",
             spare={"licence": 110, "id": 160})
         frame.pack(fill="both", expand=True)
         self.references_empty = widgets.Empty(self.reference_tree, t(
             "No reference is prepared yet. Press “Prepare reference…”: it tells which file to download."))
-        self.reference_tree.bind("<<TreeviewSelect>>", lambda _: self._choose_reference(self._row(self.reference_tree)))
+        self.reference_tree.bind("<<TreeviewSelect>>", lambda _: self._choose_reference(next(iter(self.reference_tree.selection()), "")))
 
     def _finished_page(self, page: ttk.Frame) -> None:
         block = widgets.Block(page, t("Finished analyses"), padding=0)
@@ -293,7 +325,8 @@ class GenusApp(program.ProgramWindow):
         self.finished_about = tk.StringVar()
         widgets.foot(block.body, self.finished_about)
         frame, self.finished_tree = widgets.table(block.body, (
-            ("name", t("Name"), 220, "w", True), ("when", t("Date"), 114, "w", False), ("samples", t("Samples"), 70, "e", False),
+            ("name", t("Name"), 220, "w", True), ("gene", t("Gene"), 50, "w", False), ("when", t("Date"), 114, "w", False),
+            ("samples", t("Samples"), 70, "e", False),
             ("reads", t("Reads"), 90, "e", False), ("kept", t("Kept"), 90, "e", False), ("asvs", t("ASVs"), 60, "e", False)),
             height=10, edge=False, selectmode="browse")
         frame.pack(fill="both", expand=True)
@@ -304,8 +337,10 @@ class GenusApp(program.ProgramWindow):
 
     # ---------------------------------------------------------------- what stays for the next start
     def _save(self) -> None:
-        kept = {"pair": self.pair_key.get(), "own": {key: variable.get() for key, variable in self.own.items()},
-                "reference": self.reference_id.get(), "name": self.job_name.get(), "threads": self.threads.get(),
+        kept = {"gene": self.gene.get(), "pair": self.pair_key.get(), "own": {key: variable.get() for key, variable in self.own.items()},
+                "own_region": self.own_region.get(), "own_ends": self.own_ends.get(),
+                "reference": self.reference_id.get(), "others": {gene: list(chosen) for gene, chosen in self.others.items()},
+                "name": self.job_name.get(), "threads": self.threads.get(),
                 "settings": {item.name: self.options[item.name].get() for item in OPTIONS if self._changed(item)},
                 "samples": [{"label": sample.label, "files": list(sample.given), "group": sample.group, "run": sample.run,
                              "control": sample.control} for sample in self.samples]}
@@ -333,10 +368,47 @@ class GenusApp(program.ProgramWindow):
             variable.set(str(value))
         for name, value in settings.items():
             self.options[name].set(value)
-        if kept.get("pair") in (*primers.PAIRS, primers.CUSTOM):
-            self.pair_key.set(kept["pair"])
+        gene, others = kept.get("gene"), kept.get("others")
+        self.gene.set(gene if gene in GENES else "16S")
+        self.pair_key.set(self._pair_of(self.gene.get(), kept.get("pair")))
+        for gene, chosen in others.items() if isinstance(others, dict) else ():
+            if gene in GENES and isinstance(chosen, list) and len(chosen) == 2:
+                self.others[gene] = self._pair_of(gene, chosen[0]), str(chosen[1])
+        if kept.get("own_region") in primers.ITS_REGIONS:
+            self.own_region.set(kept["own_region"])
+        self.own_ends.set(kept.get("own_ends") is True)
 
-    # ---------------------------------------------------------------- primers and references
+    @staticmethod
+    def _pair_of(gene: str, key) -> str:
+        """A pair that was kept, if it is one of this gene; the usual one else."""
+        return key if key == primers.CUSTOM or key in primers.PAIRS and primers.PAIRS[key].gene == gene else usual_pair(gene)
+
+    # ---------------------------------------------------------------- the gene, primers and references
+    def _choose_gene(self) -> None:
+        """The page for another gene: its primers, its references, its settings."""
+        before, gene = self._gene, self.gene.get()
+        if gene == before:
+            return
+        self.others[before], self._gene = (self.pair_key.get(), self.reference_id.get()), gene
+        pair, chosen = self.others[gene]
+        self.pair_key.set(pair)
+        self.reference_id.set(chosen)
+        if self.job_name.get().strip() == before:       # nobody has given the analysis a name yet
+            self.job_name.set(gene)
+        with smooth.held(self.tabs):
+            self._show_pairs()
+            self._show_references(self.references)
+            self._show_settings()
+            self._forget()
+
+    def _show_pairs(self) -> None:
+        names = pair_names(self.gene.get())
+        self.pair_box["values"] = list(names.values())
+        self.pair_box.current(list(names).index(self.pair_key.get()))
+
+    def _of_this_gene(self) -> list[dict]:
+        return [one for one in self.references if one["gene"] == self.gene.get()]
+
     def _pair(self) -> primers.Pair:
         """The chosen pair; raises when the user's own is not whole."""
         if self.pair_key.get() != primers.CUSTOM:
@@ -345,15 +417,18 @@ class GenusApp(program.ProgramWindow):
         if not all(own.values()):
             raise GenusError("Primers of your own need both sequences and the shortest and the longest length between them")
         between = [whole(Text("Letters between the primers"), own[key], 50, 2000) for key in ("shortest", "longest")]
-        return primers.pair(primers.CUSTOM, own["forward"], own["reverse"], *between)
+        its = {"region": self.own_region.get(), "at_the_ends": self.own_ends.get()} if self.gene.get() == "ITS" else {}
+        return primers.pair(primers.CUSTOM, own["forward"], own["reverse"], *between, gene=self.gene.get(), **its)
 
     def _pair_options(self) -> list[str]:
         pair = self._pair()
-        return ["--pair", pair.key, *(["--forward", pair.forward, "--reverse", pair.reverse, "--shortest", str(pair.shortest),
-                                       "--longest", str(pair.longest)] if pair.key == primers.CUSTOM else [])]
+        if pair.key != primers.CUSTOM:
+            return ["--pair", pair.key]
+        return ["--pair", pair.key, "--forward", pair.forward, "--reverse", pair.reverse, "--shortest", str(pair.shortest), "--longest",
+                str(pair.longest), *(["--region", pair.region] if pair.gene == "ITS" else []), *(["--at-the-ends"] if pair.at_the_ends else [])]
 
     def _choose_pair(self) -> None:
-        self.pair_key.set(list(pair_names())[self.pair_box.current()])
+        self.pair_key.set(list(pair_names(self.gene.get()))[self.pair_box.current()])
         with smooth.held(self.tabs):        # the fields for primers of the user's own come or go
             self._forget()
             self._describe()
@@ -363,26 +438,30 @@ class GenusApp(program.ProgramWindow):
             self._forget()
         self._describe()
 
-    @staticmethod
-    def _row(tree: ttk.Treeview) -> int:
-        return int(next(iter(tree.selection()), -1))
-
-    def _choose_reference(self, place: int) -> None:
-        """The reference of the next analysis, chosen on either page."""
-        if 0 <= place < len(self.references):
-            self.reference_id.set(self.references[place]["id"])
-            self.reference_box.current(place)
-            if self._row(self.reference_tree) != place:
-                self.reference_tree.selection_set(str(place))
+    def _choose_reference(self, chosen: str) -> None:
+        """The reference of the next analysis of its gene, chosen on either page."""
+        one = next((one for one in self.references if one["id"] == chosen), None)
+        if one is not None and one["gene"] != self.gene.get():      # on the page of the references: it waits for its gene
+            self.others[one["gene"]] = self.others[one["gene"]][0], chosen
+        elif one is not None:
+            self.reference_id.set(chosen)
+            self.reference_box.current([other["id"] for other in self._of_this_gene()].index(chosen))
+        if one is not None and self.reference_tree.selection() != (chosen,):
+            self.reference_tree.selection_set(chosen)
+        self.reference_about.set("\n".join(filter(None, (one["source"], one.get("citation")))) if one is not None else
+                                 t("A reference is prepared once; one of the 16S or the 18S is also cut for the primers you use."))
         self._describe()
 
     def _reference(self) -> dict | None:
-        return next((one for one in self.references if one["id"] == self.reference_id.get()), None)
+        return next((one for one in self._of_this_gene() if one["id"] == self.reference_id.get()), None)
 
     def _describe(self) -> None:
         """What the chosen primers are, and what the chosen reference has for them."""
+        its = self.gene.get() == "ITS"
+        for part in self.own_of_the_its:
+            self.own_row.show(part, its)
         if self.pair_key.get() == primers.CUSTOM:
-            self.own_row.grid(row=4, column=0, columnspan=2, sticky="ew", pady=px(12, 0))
+            self.own_row.grid(row=5, column=0, columnspan=2, sticky="ew", pady=px(12, 0))
         else:
             self.own_row.grid_forget()
         chosen, pair, letters = self._reference(), None, i18n.language()
@@ -393,23 +472,25 @@ class GenusApp(program.ProgramWindow):
         except GenusError as error:
             self.pair_text.set(error.shown(letters))
         self.cut_button.grid_forget()
-        warn, about = False, ""
+        warn = False
         if chosen is None:
-            text = t("No reference is prepared yet. Press “Prepare reference…”: it tells which file to download.")
+            text = t("No reference is prepared for this gene yet. Press “Prepare reference…”: it tells which file to download.")
         else:
             used = reference.used(chosen, pair) if pair else reference.WHOLE
             entry, name = chosen["files"][used], f"{chosen['name']} {chosen['version']}"
-            text = t("{name}: {count} sequences between these primers. Licence: {licence}", name=name, licence=chosen["licence"],
-                     count=number(entry["sequences"], 0, letters))
-            if used == reference.WHOLE:
+            said = {"name": name, "licence": chosen["licence"], "count": number(entry["sequences"], 0, letters)}
+            if its:
+                fungi = reference.only_fungi(chosen)
+                warn, text = fungi is not None, fungi.shown(letters) if fungi else t("{name}: {count} sequences, compared whole. Licence: {licence}", **said)
+            elif used == reference.WHOLE:
                 warn = True
                 text = t("{name} is not cut for these primers yet. Without that the whole genes are compared: slower, with more memory.", name=name)
                 if pair:
-                    self.cut_button.grid(row=3, column=1, sticky="w", padx=px(28, 0), pady=px(8, 0))
-            about = "\n".join(filter(None, (chosen["source"], chosen.get("citation"))))
+                    self.cut_button.grid(row=4, column=1, sticky="w", padx=px(28, 0), pady=px(8, 0))
+            else:
+                text = t("{name}: {count} sequences between these primers. Licence: {licence}", **said)
         self.reference_text.set(text)
         self.reference_words.configure(style="Warning.TLabel" if warn else "Muted.TLabel")
-        self.reference_about.set(about or t("The reference is prepared once, for the primers you use."))
 
     def refresh_references(self) -> None:
         if self.linux is not None:
@@ -417,19 +498,21 @@ class GenusApp(program.ProgramWindow):
 
     def _show_references(self, found: list[dict]) -> None:
         self.references = found
-        self.reference_box["values"] = [f"{one['name']} {one['version']} ({one['id']})" for one in found]
+        called = [f"{one['name']} {one['version']}" for one in self._of_this_gene()]
+        self.reference_box["values"] = [name if called.count(name) == 1 else f"{name} ({one['id']})" for name, one in zip(called, self._of_this_gene())]
         self.reference_box.set("")
         self.reference_tree.delete(*self.reference_tree.get_children())
-        for place, one in enumerate(found):
+        for one in found:
             files = one["files"]
-            self.reference_tree.insert("", "end", iid=str(place), values=(
-                one["name"], one["version"], one["id"], ", ".join(name for name in files if name != reference.WHOLE),
+            self.reference_tree.insert("", "end", iid=one["id"], values=(
+                one["gene"], one["name"], one["version"], one["id"],
+                t("compared whole") if one["gene"] == "ITS" else ", ".join(region_name(name) for name in files if name != reference.WHOLE),
                 number(files[reference.WHOLE]["sequences"], 0, i18n.language()), one["licence"],
                 size_text(sum(entry["size_bytes"] for entry in files.values()))))
         theme.stripe(self.reference_tree)
         self.references_empty.see()
-        ids = [one["id"] for one in found]
-        self._choose_reference(ids.index(self.reference_id.get()) if self.reference_id.get() in ids else 0 if ids else -1)
+        ids = [one["id"] for one in self._of_this_gene()]
+        self._choose_reference(self.reference_id.get() if self.reference_id.get() in ids else ids[0] if ids else "")
 
     def reference_dialog(self) -> None:
         if self.linux is not None and self.process is None and (self._dialog is None or not self._dialog.window.winfo_exists()):
@@ -613,14 +696,30 @@ class GenusApp(program.ProgramWindow):
             self.notes.grid_forget()
 
     # ---------------------------------------------------------------- settings
+    def _items(self) -> list:
+        """The settings that are of use for the chosen gene."""
+        return [item for item in OPTIONS if self.gene.get() in item.metadata["genes"]]
+
+    def _show_settings(self) -> None:
+        for line, _, _ in self._setting_lines:
+            line.pack_forget()
+        for line, genes, packed in self._setting_lines:
+            if self.gene.get() in genes:
+                line.pack(**packed)
+        for item in OPTIONS:
+            self.setting_words[item.name].said = sentence(t(about(item, self.gene.get())))
+        self._show_changed()
+
     def _value(self, item):
         raw = self.options[item.name].get()
         if isinstance(item.default, bool):
             return raw
+        if item.name in WORDS:
+            return " ".join(raw.split())
         try:
             return type(item.default)("".join(raw.split()).replace(",", "."))
         except ValueError:
-            raise out_of_range(Text(item.metadata["text"]), item.metadata["low"], item.metadata["high"], raw.strip() or "–") from None
+            raise out_of_range(Text(about(item, self.gene.get())), item.metadata["low"], item.metadata["high"], raw.strip() or "–") from None
 
     def _changed(self, item) -> bool:
         try:
@@ -630,11 +729,12 @@ class GenusApp(program.ProgramWindow):
 
     def _show_changed(self, *_) -> None:
         count = 0
-        for item in OPTIONS:
-            words, changed = self.setting_words[item.name], self._changed(item)
-            usual = item.default if isinstance(item.default, bool) else number(item.default, int(isinstance(item.default, float)), i18n.language())
-            if not isinstance(item.default, bool):
-                words.configure(text=words.said + (" (" + t("usual: {value}", value=usual) + ")" if changed else ""))
+        for item in self._items():
+            words, changed, said = self.setting_words[item.name], self._changed(item), ""
+            if changed and isinstance(item.default, (int, float)) and not isinstance(item.default, bool):
+                usual = number(item.default, int(isinstance(item.default, float)), i18n.language())
+                said = " (" + t("usual: {value}", value=usual) + ")"
+            words.configure(text=words.said + said)
             count += changed
         self.more_text.set(t("changed: {count}", count=count) if count else t("all as usual"))
         if count:
@@ -643,7 +743,7 @@ class GenusApp(program.ProgramWindow):
             self.usual_button.pack_forget()
 
     def usual_settings(self) -> None:
-        for item in OPTIONS:
+        for item in self._items():
             self.options[item.name].set(item.default)
 
     def _show_fold(self, unfold: bool) -> None:
@@ -682,7 +782,7 @@ class GenusApp(program.ProgramWindow):
             for key in ("label", "group", "run"):
                 setattr(sample, key, " ".join(getattr(sample, key).split()))
         try:
-            settings = Settings(self._pair(), **{item.name: self._value(item) for item in OPTIONS})
+            settings = Settings(self._pair(), **{item.name: self._value(item) for item in self._items()})
             sample_table.checked(self.samples)
             arguments = [command, "--reference", self.reference_id.get(), *self._pair_options(), "--threads", self._threads(), *settings.options()]
         except GenusError as error:
@@ -726,11 +826,6 @@ class GenusApp(program.ProgramWindow):
         elif kind == "suggested" and self._dialog is not None:
             self._dialog.suggested(*value)
 
-    def _drop_table(self) -> None:
-        if self._table is not None:
-            self._table.unlink(missing_ok=True)
-            self._table = None
-
     def _done(self, kind: str, code: int, reason: str) -> None:
         self._drop_table()
         if kind == "check" and self._asked != self._turn and not self._stopping:
@@ -744,8 +839,8 @@ class GenusApp(program.ProgramWindow):
             self.say(self._answer.get("text", ""))
             if kind == "reference":
                 made = self._answer["reference"]
-                self.reference_id.set(made["id"])
                 self._show_references(sorted([*(one for one in self.references if one["id"] != made["id"]), made], key=lambda one: one["id"]))
+                self._choose_reference(made["id"])
             else:
                 self.refresh_finished(PurePosixPath(self._answer.get("folder", "")).name)
                 self.tabs.select(2)
@@ -753,8 +848,6 @@ class GenusApp(program.ProgramWindow):
     def close(self) -> None:
         self._save()
         super().close()
-        if self._closed:
-            self._drop_table()
 
     # ---------------------------------------------------------------- finished analyses
     def refresh_finished(self, chosen: str = "") -> None:
@@ -767,7 +860,7 @@ class GenusApp(program.ProgramWindow):
         tree.delete(*tree.get_children())
         for one in self.finished:
             tree.insert("", "end", iid=one["folder"].name, values=(
-                one["name"], f"{one['when']:%Y-%m-%d %H:%M}", one["samples"], number(one["reads"], 0, letters),
+                one["name"], one["pair"]["gene"], f"{one['when']:%Y-%m-%d %H:%M}", one["samples"], number(one["reads"], 0, letters),
                 i18n.percent(100 * one["kept"] / one["reads"]) if one["reads"] else "", number(one["asvs"], 0, letters)))
         theme.stripe(tree)
         self.finished_empty.see()
@@ -788,7 +881,8 @@ class GenusApp(program.ProgramWindow):
             return
         pair = one["pair"]
         self.finished_about.set(t("Primers: {primers}. Reference: {reference}. Settings: {settings}.", reference=one["reference"],
-                                  primers=f"{pair['forward']} / {pair['reverse']}" if pair["key"] == primers.CUSTOM else f"{pair['region']}, {pair['names']}",
+                                  primers=f"{pair['forward']} / {pair['reverse']}" if pair["key"] == primers.CUSTOM else
+                                  f"{region_name(pair['region'])}, {pair['names']}",
                                   settings=t("changed: {count}", count=one["changed"]) if one["changed"] else t("all as usual")))
 
     def _finished_folder(self) -> Path | None:
@@ -815,7 +909,7 @@ class GenusApp(program.ProgramWindow):
 
 
 class ReferenceDialog:
-    """«Prepare reference…»: which file to download, what the file is, for which primers it is cut."""
+    """«Prepare reference…»: of which gene, which file to download, what the file is, for which primers it is cut."""
 
     ABOUT = ("name", "version", "source", "licence", "citation")
 
@@ -825,11 +919,12 @@ class ReferenceDialog:
         frame = ttk.Frame(window, padding=px(18))
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(1, weight=1)
-        widgets.Words(frame, first=700, text=t(
-            "MetaGenus downloads nothing by itself. For bacteria the usual database is SILVA: take the newest file "
-            "SILVA_…_SSURef_NR99_tax_silva_trunc.fasta.gz from its site (about 300 MB, free) and choose it here. "
-            "GTDB and Greengenes2 are read too.")).grid(row=0, column=0, columnspan=3, sticky="ew")
-        ttk.Button(frame, text=t("Open SILVA's site"), command=lambda: webbrowser.open(SILVA)).grid(row=1, column=0, columnspan=3, sticky="w", pady=px(6, 10))
+        self.gene, self.advice = tk.StringVar(window, app.gene.get()), tk.StringVar(window)
+        widgets.segments(frame, self.gene, [(gene.key, gene.who.shown(i18n.language())) for gene in GENES.values()], self.show_gene).grid(
+            row=0, column=0, columnspan=3, sticky="w", pady=px(0, 12))
+        widgets.Words(frame, first=700, textvariable=self.advice).grid(row=1, column=0, columnspan=3, sticky="ew")
+        self.site_button = ttk.Button(frame, command=lambda: webbrowser.open(GENES[self.gene.get()].site))
+        self.site_button.grid(row=2, column=0, columnspan=3, sticky="w", pady=px(6, 10))
         self.fields = {key: tk.StringVar(window) for key in ("fasta", "table", *self.ABOUT, "id", "fields")}
         for key in ("fasta", "table"):      # what was typed of the headers of one file is not of another; its field may be out of sight
             self.fields[key].trace_add("write", lambda *_: self.fields["fields"].set(""))
@@ -837,7 +932,7 @@ class ReferenceDialog:
                 ("version", t("Version")), ("source", t("Source (address)")), ("licence", t("Licence")), ("citation", t("Paper to cite")),
                 ("id", t("Short name (Latin letters, digits, . _ -)")), ("fields", t("What the fields of a header are")))
         self.lines: dict[str, tuple] = {}
-        for row, (key, text) in enumerate(rows, 2):
+        for row, (key, text) in enumerate(rows, 3):
             line = [ttk.Label(frame, text=text), ttk.Entry(frame, textvariable=self.fields[key], width=62)]
             line[0].grid(row=row, column=0, sticky="w", pady=px(4))
             line[1].grid(row=row, column=1, sticky="ew", padx=px(10, 0), pady=px(4))
@@ -848,24 +943,38 @@ class ReferenceDialog:
             part.grid_remove()      # until a file is of an unknown form
         self.said = tk.StringVar(window)
         self.words = widgets.Words(frame, textvariable=self.said, style="Muted.TLabel", first=700)
-        self.words.grid(row=11, column=0, columnspan=3, sticky="ew", pady=px(6, 0))
-        ttk.Label(frame, text=t("Cut it for the primers")).grid(row=12, column=0, sticky="w", pady=px(10, 0))
+        self.words.grid(row=12, column=0, columnspan=3, sticky="ew", pady=px(6, 0))
         ticks = widgets.Flow(frame, gap=16)
-        ticks.grid(row=12, column=1, columnspan=2, sticky="ew", padx=px(10, 0), pady=px(10, 0))
+        self.cuts = ttk.Label(frame, text=t("Cut it for the primers")), ticks
+        self.cuts[0].grid(row=13, column=0, sticky="w", pady=px(10, 0))
+        ticks.grid(row=13, column=1, columnspan=2, sticky="ew", padx=px(10, 0), pady=px(10, 0))
         chosen = app.pair_key.get()
-        self.pairs: dict[str, tk.BooleanVar] = {}
+        self.pairs: dict[str, tuple[str, tk.BooleanVar, ttk.Checkbutton]] = {}      # {the key of a pair: (gene, whether to cut for it, its tick)}
         for pair in primers.PAIRS.values():
-            if pair.region == pair.key:     # one of the pairs of a region: they are cut alike
-                mine = chosen in primers.PAIRS and primers.PAIRS[chosen].region == pair.region
-                self.pairs[pair.key] = tk.BooleanVar(window, mine)
-                ticks.add(ttk.Checkbutton(ticks, text=pair.region, variable=self.pairs[pair.key]))
-        if chosen == primers.CUSTOM:
-            self.pairs[chosen] = tk.BooleanVar(window, True)
-            ticks.add(ttk.Checkbutton(ticks, text=t("Primers of your own"), variable=self.pairs[chosen]))
+            if pair.cut_as == pair.key:     # one of the pairs that are cut alike. Those of the ITS cut nothing
+                mine = chosen in primers.PAIRS and primers.PAIRS[chosen].cut_as == pair.cut_as
+                self._tick(ticks, pair.key, pair.gene, region_name(pair.cut_as), mine)
+        if chosen == primers.CUSTOM and app.gene.get() != "ITS":
+            self._tick(ticks, chosen, app.gene.get(), t("Primers of your own"), True)
         buttons = ttk.Frame(frame)
-        buttons.grid(row=13, column=0, columnspan=3, sticky="e", pady=px(14, 0))
+        buttons.grid(row=14, column=0, columnspan=3, sticky="e", pady=px(14, 0))
         ttk.Button(buttons, text=t("Close"), command=window.destroy).pack(side="left")
         ttk.Button(buttons, text=t("Prepare"), style="Accent.TButton", command=self.prepare).pack(side="left", padx=px(8, 0))
+        self.show_gene()
+
+    def _tick(self, ticks: widgets.Flow, key: str, gene: str, text: str, on: bool) -> None:
+        cut = tk.BooleanVar(self.window, on)
+        self.pairs[key] = gene, cut, ticks.add(ttk.Checkbutton(ticks, text=text, variable=cut))
+
+    def show_gene(self) -> None:
+        """Which database is the usual one of the chosen gene, and the primers it can be cut for."""
+        gene = GENES[self.gene.get()]
+        self.advice.set(gene.advice.shown(i18n.language()))
+        self.site_button.configure(text=t("Open the site of {database}", database=gene.database))
+        for other, _, tick in self.pairs.values():
+            self.cuts[1].show(tick, other == gene.key)
+        for part in self.cuts:
+            part.grid_remove() if gene.key == "ITS" else part.grid()
 
     def browse(self, key: str, title: str) -> None:
         kinds = [("FASTA", "*.fasta *.fasta.gz *.fa *.fa.gz *.fna *.fna.gz")] if key == "fasta" else [(t("Table"), "*.tsv *.tsv.gz *.txt *.txt.gz")]
@@ -901,6 +1010,9 @@ class ReferenceDialog:
         for key in (*self.ABOUT, "id"):
             if found.get(key):
                 self.fields[key].set(found[key])
+        if found.get("gene"):       # the file says it itself
+            self.gene.set(found["gene"])
+            self.show_gene()
         unknown = bool(found["headers"]) and not found["form"]
         for part in self.lines["fields"]:
             part.grid() if unknown else part.grid_remove()
@@ -923,10 +1035,11 @@ class ReferenceDialog:
         if self.app.process is not None:        # started in the main window while this dialog was open
             self._say(t("A job is running"), warn=True)
             return
-        arguments = ["prepare-reference", *self._files(), *(f"--{key}={values[key]}" for key in (*self.ABOUT, "id", "fields") if values[key])]
+        arguments = ["prepare-reference", "--gene", self.gene.get(), *self._files(),
+                     *(f"--{key}={values[key]}" for key in (*self.ABOUT, "id", "fields") if values[key])]
         try:
-            for key, ticked in self.pairs.items():
-                if ticked.get():
+            for key, (gene, cut, _) in self.pairs.items():
+                if cut.get() and gene == self.gene.get():
                     arguments += self.app._pair_options() if key == primers.CUSTOM else ["--pair", key]
             arguments += ["--threads", self.app._threads()]
         except GenusError as error:

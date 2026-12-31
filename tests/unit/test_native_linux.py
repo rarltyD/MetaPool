@@ -1,5 +1,6 @@
 """MetaPool on a computer's own Linux: what can be checked without one. The installation itself and
 the searches are checked in Linux: tests/packaging/check_linux_release.sh, tests/runtime/check_native_linux.py."""
+import ast
 import importlib.util
 import io
 import json
@@ -205,6 +206,25 @@ class NativeInstallationTests(unittest.TestCase):
             builder.names("HEAD")
         builder.git = told
         self.assertTrue(all((ROOT / source).is_file() for source in chosen.values()))
+
+    def test_a_script_of_an_archive_finds_there_what_it_imports(self):
+        """The builders of the other programs' packages were in the archives without the module that all of them import."""
+        own = {path.stem for path in (ROOT / "scripts").glob("*.py")}
+        windows = script("build_windows_portable")
+        holds = {"Windows": {**windows.application_sources(ROOT), **{"scripts/" + name: ROOT / "scripts" / name for name in windows.INSTALLER_SCRIPTS}}}
+        if (ROOT / ".git").exists():
+            holds["Linux"] = {name: ROOT / source for name, source in script("build_linux_release").names("HEAD").items()}
+        for system, files in holds.items():
+            looked = 0
+            for name, source in files.items():
+                if not name.startswith("scripts/") or not name.endswith((".py", ".pyw")):
+                    continue
+                looked += 1
+                tree = ast.parse(Path(source).read_text(encoding="utf-8"))
+                asked = {alias.name for node in ast.walk(tree) if isinstance(node, ast.Import) for alias in node.names}
+                asked |= {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
+                self.assertEqual({module for module in asked & own if f"scripts/{module}.py" not in files}, set(), f"{system}: {name}")
+            self.assertGreater(looked, 15)
 
     def test_an_archive_brings_every_library_its_programs_name(self):
         """cutadapt's modules name libpthread.so.0, which came from the system; an older system's does not fit the archive's C library."""

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "name": "fastp",
+  "version": "1.4.0",
+  "release_date": "2026-10-07",
+  "license": "MIT",
+  "archive": "fastp-1.4.0.tar.gz",
+  "url": "https://github.com/OpenGene/fastp/archive/refs/tags/v1.4.0.tar.gz",
+  "sha256": "28c0537e9d1f32f5a5c404562e6a282bf373b034a4c3a3610d9aa31d6429b550",
+  "size_bytes": 117999,
+  "top_folder": "fastp-1.4.0",
+  "commit": "ee125a52fddae9d8189e13cd8a33ad04988a1351",
+  "checked_against_the_commit": "GitHub's own archive of the tag (it has no published sum); the commit is the one the archive itself names",
+  "libraries": [
+    "isa-l-2.32.1",
+    "libdeflate-1.27",
+    "highway-1.4.0"
+  ],
+  "used_for": "«Trim…» on the samples' page: adapters and poor ends cut off the reads; run as a separate process",
+  "known_faults": {
+    "files that are not whole": "a record cut short, a quality of another length, two files with different numbers of reads and a cut or damaged BGZF archive end the reading with exit code 0; FASTA and a gzip not named .gz are read as nothing. metapool/trim counts the reads itself, before and after",
+    "one thread": "a full disk is not noticed with --thread 1, and the archives are other bytes than on more threads; run it with two or more",
+    "--detect_adapter_for_pe": "it may take a piece of a small genome that fills a sample (a phage) for an adapter, and is slow on amplicons; metapool/trim looks for the known adapters instead",
+    "its HTML page": "loads a script from the Internet; it is not kept"
+  },
+  "downloaded": "2026-12-31, with the owner's consent; the copy is kept outside the repository"
+}

@@ -25,7 +25,7 @@ read gets the same status, taxon and length or score as from Kaiju on the whole 
 It has a window in ten languages and a command line, and runs on Windows and on Linux. On Windows the search works in a Linux
 system of its own under WSL 2.
 
-> **Status: version 1.0.** [Checked read by read](#what-has-been-checked) against plain Kaiju: MEM and Greedy on small and medium
+> **Status: version 1.1.** [Checked read by read](#what-has-been-checked) against plain Kaiju: MEM and Greedy on small and medium
 > databases and on RefSeq viral, MEM also on nr_euk 2023 with 1.6 million reads. No difference was found.
 
 ![The MetaPool window: two samples, the viruses database, Greedy](docs/pictures/new_analysis.png)
@@ -38,10 +38,10 @@ system of its own under WSL 2.
 Take the archive for your system from [Releases](https://github.com/rarltyD/MetaPool/releases). Kaiju and everything else is inside,
 so the installation needs no internet.
 
-**On Windows** (`MetaPool-1.0.zip`, ~450 MB):
+**On Windows** (`MetaPool-1.1.zip`, ~465 MB):
 
 1. WSL 2 has to be there. If it is not: open PowerShell as administrator, run `wsl --install --no-distribution`, restart the PC.
-2. Unpack the ZIP into a folder with a short path, for example `E:\MetaPool-1.0`.
+2. Unpack the ZIP into a folder with a short path, for example `E:\MetaPool-1.1`.
 3. In that folder run the installer. The folder you give it will hold all databases, so take a large drive, not `C:`. It takes
    about 5 minutes.
 
@@ -51,10 +51,10 @@ so the installation needs no internet.
 
 4. Open `MetaPool.exe`. The program is not signed, so Windows may warn at the first start: «More info» → «Run anyway».
 
-**On Linux** (`MetaPool-1.0-linux-x86_64.tar.gz`, ~70 MB; no administrator rights):
+**On Linux** (`MetaPool-1.1-linux-x86_64.tar.gz`, ~80 MB; no administrator rights):
 
 ```bash
-tar xzf MetaPool-1.0-linux-x86_64.tar.gz && cd MetaPool-1.0-linux
+tar xzf MetaPool-1.1-linux-x86_64.tar.gz && cd MetaPool-1.1-linux
 ./install.sh --location /data/metapool      # a disk with room for the databases; under a minute
 ./MetaPool                                  # the window; it needs python3-tk
 ```
@@ -145,6 +145,8 @@ searched by Kaiju itself, unchanged.
 - **Many samples.** A batch of up to 64 samples searched together, or in turns that fit the free disk.
 - **Results you know.** Kaiju's own `kaiju.out`, `kaiju2table` tables and Krona, plus rank tables, organism groups, a
   run log and an HTML report.
+- **Trims reads.** «Trim…» cuts adapters and poor tails off the reads with [fastp](https://github.com/OpenGene/fastp), into new files
+  ([when it is worth it](docs/trimming.md)).
 - **Compares samples** with each other or with controls: which taxa are enriched, with a Welch test when there are
   replicates ([why not read subtraction](docs/metacleaner_reads_design.md)).
 
@@ -185,29 +187,37 @@ without them.
 
 Takes the reads of the host (bee, fish…) out of a metagenome with [Bowtie2](https://github.com/BenLangmead/bowtie2) and writes the
 rest as FASTQ, ready for MetaPool. **Its db** is the genome of the host: you give the FASTA of an assembly, for example from NCBI,
-and MetaCleaner makes the index from it once ([how it works](docs/metacleaner_design.md)).
+and MetaCleaner makes the index from it once ([how it works](docs/metacleaner_design.md)). Trim the reads first: a host's read with an
+adapter at its end is not recognised ([why](docs/trimming.md#when-it-is-worth-it)).
 
 *Checked against plain Bowtie2: 850 random cleanings, 973,218 records, 0 differences.*
 
-### MetaGenus: bacteria in 16S amplicon reads
+### MetaGenus: bacteria, fungi and other eukaryotes in amplicon reads
 
-For libraries of the 16S gene, not for shotgun reads: from the primers to the tables, the diversity and a report, with cutadapt and
-VSEARCH ([guide](docs/metagenus.md)).
+For libraries of one marker, not for shotgun reads: the 16S gene (bacteria and archaea), the ITS region (fungi) or the 18S gene
+(eukaryotes in general). From the primers to the tables, the diversity and a report, with cutadapt, VSEARCH and, for the ITS, ITSx
+([guide](docs/metagenus.md)).
 
-**Its db is another one**: 16S genes with their names, not proteins. MetaPool's and Kaiju's databases do not serve here. MetaGenus does
-not download it by itself; you take the file once:
+**Its db is another one**: markers with the names of their owners, not proteins. MetaPool's and Kaiju's databases do not serve here.
+MetaGenus does not download it by itself; you take one file, once:
 
-1. «Prepare reference…» → «Open SILVA's site», and download `SILVA_144_SSURef_NR99_tax_silva_trunc.fasta.gz` (324 MB, free, CC BY 4.0).
+| You look for | The db | The file |
+|---|---|---|
+| bacteria (16S) | SILVA 144 | `SILVA_144_SSURef_NR99_tax_silva_trunc.fasta.gz`, 324 MB |
+| fungi (ITS) | UNITE 10.2 | `utax_reference_dataset_all_20.11.2026.fasta.gz`, 39 MB |
+| other eukaryotes (18S) | PR2 5.1.1 | `pr2_version_5.1.1_SSU_taxo_long.fasta.gz`, 60 MB |
+
+1. Choose whom you look for, press «Prepare reference…», then the button that opens the site of the db, and download the file.
 2. Choose the file. Its version, licence and citation are filled in.
-3. Tick the region your primers copy (V3–V4, V4…) and press «Prepare»: a minute or two, once for all analyses.
+3. Tick the region your primers copy (V3–V4, V4…; for fungi there is nothing to tick) and press «Prepare»: a minute or two, once for all
+   analyses.
 
-Files of GTDB and Greengenes2 are read too ([which files, and how](docs/metagenus.md#the-reference-the-db-of-metagenus)).
+Files of GTDB and Greengenes2 are read too ([which files, and how](docs/metagenus.md#the-reference-the-db-of-metagenus)). In shotgun reads
+fungi and other eukaryotes are found by MetaPool itself, with nr_euk.
 
-**Fungi: not yet.** Amplicon libraries of fungi copy another piece of DNA, ITS. It needs steps of its own and another db,
-[UNITE](https://unite.ut.ee/repository.php) (now 10.2). In shotgun reads fungi are found by MetaPool itself, with nr_euk.
-
-*Checked on published 16S libraries, honey-bee guts and three mock communities: the same files as its commands run by hand; in the
-mock communities no genus is named wrong ([more](docs/amplicon_design.md)).*
+*Checked on published reads: honey-bee guts, and mixtures whose members are known, of bacteria, of 19 fungi and of 12 algae. The files are
+the same as its commands give by hand, and the members that were found have the names that the db gives to their letters
+([which were found, and which not](docs/amplicon_design.md)).*
 
 ## What has been checked
 
@@ -233,13 +243,13 @@ matches at another length or place, so a few reads may get another taxon
 ## Documentation
 
 The [guide to the documents](docs/README.md) lists them all. Start with [installing](docs/new_pc_install.md) ([on Linux](docs/linux.md)),
-[the window](docs/gui.md), [the command line](docs/cli.md) or [the architecture](docs/architecture.md). What changes
-after 1.0 will be in the [changelog](CHANGELOG.md).
+[the window](docs/gui.md), [the command line](docs/cli.md) or [the architecture](docs/architecture.md). What changed in each
+version is in the [changelog](CHANGELOG.md).
 
 | Path | What |
 |---|---|
-| `src/metapool/` | the application: window, jobs, merging, databases, MetaCleaner, MetaGenus, command line |
-| `native/` | the C++ tools: `mpmem` (MEM), `mpgreedy` (Greedy), `mppack` and `mpfmi` (proteins of a database); `launcher/`: `MetaPool.exe` |
+| `src/metapool/` | the application: window, jobs, merging, databases, trimming, MetaCleaner, MetaGenus, command line |
+| `native/` | the C++ tools: `mpmem` (MEM), `mpgreedy` (Greedy), `mppack` and `mpfmi` (proteins of a database); `itsx/`: the step of ITSx; `launcher/`: `MetaPool.exe` |
 | `patches/kaiju/` | the Kaiju patches used for the search over parts |
 | `vendor/` | the pinned Kaiju 1.10.3 source and the pins of the other packages |
 | `scripts/` | installers, database builders, release builders |
@@ -282,6 +292,9 @@ MetaPool — Copyright © 2026 rarltyD, free software under the **GNU General Pu
 - **VSEARCH 2.33.0** — Rognes, Flouri, Nichols, Quince & Mahé (*PeerJ* 4, e2584, 2016), GPLv3 or BSD-2; built from its GitHub
   source for MetaGenus.
 - **cutadapt 5.2** — Martin (*EMBnet.journal* 17, 10, 2011), MIT; its authors' own packages, for MetaGenus.
+- **ITSx 1.1.3** — Bengtsson-Palme et al. (*Methods Ecol. Evol.* 4, 914–919, 2013), GPLv3, with **HMMER 3.4** — Eddy, BSD; for the
+  fungi in MetaGenus.
+- **fastp 1.4.0** — Chen (*iMeta* 4(5), e70078, 2025), MIT; built from its GitHub source for the trimming.
 - **KronaTools 2.8.1** — Ondov, Bergman & Phillippy; its license is in the bundled archive.
 - **Ubuntu 24.04 WSL image** — Canonical, from the official Microsoft list (pinned by SHA-256).
 - The archives also bring Python and a few libraries. [Every version, its license and where its source is](docs/third_party.md).

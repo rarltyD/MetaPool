@@ -2,7 +2,7 @@
 
 This is about Windows; for Linux itself see [linux.md](linux.md).
 
-The release is one ZIP (`MetaPool-<version>.zip`, ~450 MB) that installs without the internet.
+The release is one ZIP (`MetaPool-<version>.zip`, ~465 MB) that installs without the internet.
 
 ## What the PC needs
 
@@ -23,14 +23,15 @@ The release is one ZIP (`MetaPool-<version>.zip`, ~450 MB) that installs without
       official Ubuntu 24.04.5 image;
    4. as root, creates the ordinary account `metapool` (no password) and unpacks the pinned packages:
       Kaiju upstream, the MEM v2 and Greedy builds, `mpmem`, `mpgreedy`, `mppack`, the Kaiju helper
-      tools, KronaTools, Bowtie2 (for MetaCleaner), VSEARCH and cutadapt (for MetaGenus);
+      tools, KronaTools, fastp (for «Trim…»), Bowtie2 (for MetaCleaner), VSEARCH, cutadapt and ITSx (for
+      MetaGenus);
    5. as `metapool`, installs the runtime `~/metapool-wsl-runtime-v<n>` with the fingerprints of *this*
       PC, checks it and selects it for the MetaPool folder.
 
    Existing WSL systems, accounts and runtimes are not changed: if `MetaPool-Ubuntu-24.04` already
    exists, the installer stops. The installation logs are in `work\install-<time>\`.
 3. Open `MetaPool.exe`. To try it: «Database & runtime» → «Install tiny example». `MetaCleaner.exe` opens
-   host removal, `MetaGenus.exe` the analysis of 16S amplicon reads ([metagenus.md](metagenus.md)).
+   host removal, `MetaGenus.exe` the analysis of amplicon reads: 16S, ITS, 18S ([metagenus.md](metagenus.md)).
 
 None of the programs is signed, so Windows may warn at the first start («Windows protected your PC»): «More info» → «Run
 anyway». If the PC does not let them start at all (a company's rule, an antivirus program), `tools\MetaPool.cmd`,

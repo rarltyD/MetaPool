@@ -14,6 +14,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.core.files import publish_directory
 from metapool.database.catalog import DatabaseCatalog
 from metapool.database.format import OWN_LETTERS

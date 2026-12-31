@@ -1,5 +1,5 @@
-"""Every name the code uses is defined somewhere, and every name it takes from a module of ours is there. Python says so
-only when the line runs: a missing import in a command that is seldom used waits for a user."""
+"""Every name the code uses is defined somewhere, every name it takes from a module of ours is there, and none is defined twice in one
+place. Python says so only when the line runs, of the last not at all: a missing import in a command that is seldom used waits for a user."""
 import ast
 import builtins
 from functools import lru_cache
@@ -52,6 +52,21 @@ def not_there(source: str) -> list[str]:
             for taken in node.names if taken.name not in names_in(node.module)]
 
 
+def twice(source: str) -> list[str]:
+    """«line: name» of each class, function or method that takes the place of one with the same name: the first is never used, and
+    the tests of a class that is defined twice are never run."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, (ast.Module, ast.ClassDef)):
+            seen = set()
+            for one in node.body:
+                if isinstance(one, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    if one.name in seen and not one.decorator_list:     # a property and its setter have one name
+                        found.append(f"{one.lineno}: {one.name}")
+                    seen.add(one.name)
+    return found
+
+
 class NamesTests(unittest.TestCase):
     def test_what_is_looked_for(self):
         self.assertEqual(undefined("import os\ndef f(a):\n    return os.sep + a + b\n", "x"), ["2: b"])
@@ -60,6 +75,8 @@ class NamesTests(unittest.TestCase):
         self.assertEqual(not_there("from metapool.results import ranks\nfrom metapool.results.ranks import SUMMARY_RANKS\n"), [])
         self.assertEqual(not_there("def f():\n    from metapool.results.ranks import RANK\n    from metapool.rank import X\n"),
                          ["2: metapool.results.ranks.RANK", "3: metapool.rank.X"])
+        self.assertEqual(twice("class A:\n    def f(self): pass\n    def f(self): pass\nclass B: pass\nclass A: pass\n"), ["5: A", "3: f"])
+        self.assertEqual(twice("class A:\n    @property\n    def f(self): pass\n    @f.setter\n    def f(self, x): pass\ndef f(): pass\n"), [])
 
     def test_every_name_is_there(self):
         files = [*ROOT.glob("*.pyw"), *(path for folder in ("src", "scripts", "tests", "patches", "native")
@@ -68,7 +85,7 @@ class NamesTests(unittest.TestCase):
         for path in files:
             with self.subTest(path.relative_to(ROOT).as_posix()):
                 source = path.read_text(encoding="utf-8-sig")
-                self.assertEqual((undefined(source, str(path)), not_there(source)), ([], []))
+                self.assertEqual((undefined(source, str(path)), not_there(source), twice(source)), ([], [], []))
 
 
 if __name__ == "__main__":

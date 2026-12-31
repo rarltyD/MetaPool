@@ -244,7 +244,7 @@ def runtime_sources(runtime):
 INSTALLER_SCRIPTS = ("install_new_pc.py", "install_new_pc_linux.py", "install_wsl_worker.py", "bundle_linux_python.py",
                      "move_databases_linux.py", "portable_disk.py")
 INSTALLER_PAYLOAD = {"vendor/ubuntu-24.04-wsl": ("ubuntu-lock.json", "ubuntu-24.04.5-wsl-amd64.wsl"),
-                     "vendor/metapool-linux-packages-v20": ("linux-packages-lock.json", "metapool-linux-packages-v20.tar")}
+                     "vendor/metapool-linux-packages-v21": ("linux-packages-lock.json", "metapool-linux-packages-v21.tar")}
 
 
 def installer_sources(project_root):
@@ -323,7 +323,7 @@ INSTALLER_START = ("MetaPool {version} — first start on a new PC\n\n"
     "   existing WSL systems are not touched. A newer MetaPool later: Install-MetaPool.cmd --update.\n"
     "4. Open MetaPool.exe. To try it: Database & runtime → Install tiny example.\n"
     "   In its menu, and as programs of this folder: MetaCleaner removes the host's reads, MetaGenus names bacteria\n"
-    "   by the 16S gene.\n"
+    "   by the 16S gene, fungi by the ITS and other eukaryotes by the 18S gene.\n"
     "   Windows may warn about a program it does not know: More info → Run anyway. If this PC does not let\n"
     "   MetaPool.exe start at all, open tools\\MetaPool.cmd: it does the same.\n"
     "The folder tools\\ has the command line, the database builders and the two steps for a Linux disk on an SSD\n"
@@ -387,13 +387,19 @@ def application_sources(project_root, worker_config=None):
     # MetaCleaner: host read removal — command line, Bowtie2 builder and its pin, design.
     sources[TOOLS + "MetaCleaner-cli.cmd"] = regular_file(root / "scripts/MetaCleaner-cli.cmd")
     sources["scripts/metacleaner"] = regular_file(root / "scripts/metacleaner")
-    sources["scripts/build_bowtie2.py"] = regular_file(root / "scripts/build_bowtie2.py")
+    # (the two scripts after it are what every builder of a program's package imports)
+    for name in ("build_bowtie2.py", "build_linux_engines.py", "verify_source.py"):
+        sources["scripts/" + name] = regular_file(root / "scripts" / name)
     sources["vendor/bowtie2-2.5.5.lock.json"] = regular_file(root / "vendor/bowtie2-2.5.5.lock.json")
     sources["docs/metacleaner_design.md"] = regular_file(root / "docs/metacleaner_design.md")
-    # MetaGenus: bacteria by their 16S gene — command line, the builders of its two programs and their pins, design.
+    # MetaGenus: bacteria, fungi and eukaryotes by one gene — command line, the builders of its programs and their pins, design.
     sources[TOOLS + "MetaGenus-cli.cmd"] = regular_file(root / "scripts/MetaGenus-cli.cmd")
     for name in ("scripts/metagenus", "scripts/build_vsearch.py", "vendor/vsearch-2.33.0.lock.json", "scripts/build_cutadapt.py",
-                 "vendor/cutadapt-5.2.lock.json", "docs/metagenus.md", "docs/amplicon_design.md", "docs/amplicon_review.md"):
+                 "vendor/cutadapt-5.2.lock.json", "scripts/build_itsx.py", "native/itsx/run_itsx.py", "vendor/itsx-1.1.3.lock.json",
+                 "vendor/hmmer-3.4.lock.json", "docs/metagenus.md", "docs/amplicon_design.md", "docs/amplicon_review.md",
+                 # the trimming of the reads: its guide, the builder of fastp and the pins of what it is built of
+                 "docs/trimming.md", "scripts/build_fastp.py", "vendor/fastp-1.4.0.lock.json", "vendor/isa-l-2.32.1.lock.json",
+                 "vendor/libdeflate-1.27.lock.json", "vendor/highway-1.4.0.lock.json"):
         sources[name] = regular_file(root / name)
     kaiju = kaiju_source()
     for name in ("kaiju-taxonlistEuk.tsv", "kaiju-excluded-accessions.txt"):

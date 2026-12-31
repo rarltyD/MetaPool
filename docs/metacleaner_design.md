@@ -21,8 +21,10 @@ The name **«MetaCleaner» is never translated**, like «MetaPool».
 
 ## What it does
 
-Only the host and only **Bowtie2**: no trimming (fastp), no second engine (Deacon), no masking of the
-reference. The environment (fish and water) is not subtracted by reads: see
+Only the host and only **Bowtie2**: no second engine (Deacon), no masking of the
+reference. Trimming is a step of its own, in MetaPool, and it comes first: Bowtie2 aligns whole reads here, so a host's read with an
+adapter or a poor tail at its end does not match and stays. Of 1,500 made pairs of a host, three fragments of ten shorter than the read, none was left when
+they were trimmed before the cleaning, and 274 when they were trimmed after it ([trimming.md](trimming.md)). The environment (fish and water) is not subtracted by reads: see
 [metacleaner_reads_design.md](metacleaner_reads_design.md) — MetaPool compares profiles instead.
 
 ### Cleaning one sample
@@ -134,7 +136,7 @@ Nothing unrun is called passed.
 
 ## Later (not in the program yet)
 
-- fastp (adapter and quality trimming before cleaning); Deacon as a fast first pass for samples with > 90 % host
+- Deacon as a fast first pass for samples with > 90 % host
   — only after measurements on mixtures [15, 16].
 - Masking reference regions similar to expected microbes [14, 35].
 - Long reads (Nanopore): minimap2 instead of Bowtie2.

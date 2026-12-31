@@ -238,8 +238,8 @@ class NativePrepareBuildTests(unittest.TestCase):
         for tool in ("mpgreedy", "mpmem", "mpfmi", "mppack"):
             self.assertEqual(Path(build_linux_bundle.TOOLS[tool][0]).name, build_mpmem.TOOLS[tool][3])
         archive = build_linux_bundle.ARCHIVE
-        self.assertEqual(archive, "metapool-linux-packages-v20.tar")
-        payload = build_windows_portable.INSTALLER_PAYLOAD["vendor/metapool-linux-packages-v20"]
+        self.assertEqual(archive, "metapool-linux-packages-v21.tar")
+        payload = build_windows_portable.INSTALLER_PAYLOAD["vendor/metapool-linux-packages-v21"]
         self.assertEqual(payload, ("linux-packages-lock.json", archive))
         import build_linux_release
         self.assertEqual(build_linux_release.PACKAGES.name + ".tar", archive)
@@ -247,6 +247,11 @@ class NativePrepareBuildTests(unittest.TestCase):
         from metapool.genus.tools import PACKAGES
         self.assertEqual({name: build_linux_bundle.TOOLS[name] for name in PACKAGES},
                          {name: ("tools/" + folder, manifest, kind) for name, (folder, manifest, kind) in PACKAGES.items()})
+        # and so is what the trimming looks for
+        import build_fastp
+        from metapool.trim import cli as trim
+        self.assertEqual(build_linux_bundle.TOOLS["fastp"], ("tools/fastp/" + trim.FASTP_BUILD, "tools.json", build_fastp.KIND))
+        self.assertEqual((build_fastp.DEFAULT_ID, trim.TOOLS.as_posix()), (trim.FASTP_BUILD, ".local/share/metapool/tools/fastp"))
 
     def test_the_mpmem_made_now_takes_the_single_pass_and_13_bit_residues(self):
         import build_mpmem

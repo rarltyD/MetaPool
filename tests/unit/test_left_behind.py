@@ -13,6 +13,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.platform import process
 from metapool.platform.process import ProcessRunner, interrupt, on_stop_signals, restore_signals, stop_left_behind
 

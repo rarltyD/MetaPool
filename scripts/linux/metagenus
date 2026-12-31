@@ -1,4 +1,4 @@
 #!/bin/bash
-# MetaGenus's command line, bacteria by their 16S gene (docs/metagenus.md): tools/metagenus references
+# MetaGenus's command line, bacteria, fungi and eukaryotes by one gene (docs/metagenus.md): tools/metagenus references
 . "$(dirname "$(readlink -f "$0")")/../scripts/linux/environment.sh"
 exec "$PYTHON" -B -m metapool.genus.cli "$@"

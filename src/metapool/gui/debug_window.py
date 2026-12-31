@@ -175,7 +175,7 @@ def outcome(answer: dict) -> str:
 class DebugWindow:
     """The «Debug…» dialog. Every request runs through the main window's background task (one at a time, its
     Stop); the main window hands the answers (app._handle_event: debug_*, error, idle) to the window that
-    started the request (app._debug_owner), never to one opened since."""
+    started the request (app._asked_by), never to one opened since."""
 
     GROUPS = ("unfinished", "finished", "leftover", "runtimes", "other", "kept")
 
@@ -278,7 +278,7 @@ class DebugWindow:
             self.note.set(t("Wait until the current action ends."))
             return False
         self.pending = name
-        self.app._debug_owner = self        # its answers come back here, even if this window is closed
+        self.app._asked_by = self           # its answers come back here, even if this window is closed
         self.app._background(action, kind, cancellable=cancellable, scope="debug")
         self._buttons()
         return True
@@ -344,11 +344,11 @@ class DebugWindow:
         if self.app.busy:
             return
         self.pending, self.after = "connect", self.refresh
-        self.app._debug_owner = self
+        self.app._asked_by = self
         self.app.connect_wsl()
         if not self.app.busy:          # nothing was started (connect_wsl refused)
             self.pending, self.after = None, None
-            self.app._debug_owner = None
+            self.app._asked_by = None
         self._buttons()
 
     def close(self) -> None:

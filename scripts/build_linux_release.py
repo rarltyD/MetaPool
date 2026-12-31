@@ -1,10 +1,10 @@
 """Build MetaPool's release for computers that run Linux themselves: MetaPool-<version>-linux-x86_64.tar.gz.
 
-    python scripts/build_linux_release.py --out <folder>/MetaPool-1.0-linux-x86_64.tar.gz --output <new folder>
+    python scripts/build_linux_release.py --out <folder>/MetaPool-1.1-linux-x86_64.tar.gz --output <new folder>
 
 Runs on Windows or Linux, with git. Every source file is read from the commit (HEAD, --commit), not from the
 checkout: the release is that commit, with Linux line ends, whatever the checkout has. To it are added the pinned
-Linux packages (vendor/metapool-linux-packages-v20, scripts/build_linux_bundle.py) and the Python that the worker
+Linux packages (vendor/metapool-linux-packages-v21, scripts/build_linux_bundle.py) and the Python that the worker
 runs with (vendor/metapool-linux-python, scripts/bundle_linux_python.py --archive), each checked against its lock.
 Every program among them must find the libraries it names in the archive itself: nothing is taken from the system.
 Owners, times and rights in the archive are fixed, so the same commit gives the same bytes. SHA256SUMS inside
@@ -27,7 +27,7 @@ import tarfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGES = ROOT / "vendor/metapool-linux-packages-v20"
+PACKAGES = ROOT / "vendor/metapool-linux-packages-v21"
 PYTHON = ROOT / "vendor/metapool-linux-python"
 FROM_SCRIPTS = {"scripts/linux/install.sh": "install.sh", "scripts/linux/window.sh": ("MetaPool", "MetaCleaner", "MetaGenus"),
                 "scripts/linux/environment.sh": "scripts/linux/environment.sh",

@@ -18,7 +18,7 @@ A second start shows the window that is open; «New window» opens another one.
 
 ## Layout
 
-MetaPool, MetaCleaner (the host read removal app) and [MetaGenus](metagenus.md) (bacteria by the 16S gene) have one
+MetaPool, MetaCleaner (the host read removal app) and [MetaGenus](metagenus.md) (bacteria, fungi and eukaryotes by a marker gene) have one
 frame. At the left is the menu: the sections of the program, below them the two other programs, whether Linux is
 connected, the version, the language box (English, Русский, Қазақша, 中文, 日本語, 한국어, Français, Español, Deutsch,
 Português), the light or dark theme and «New window». The language and the theme are remembered and shared by the three;
@@ -47,6 +47,8 @@ cell that is cut.
    the same file; a path copied with Explorer's «Copy as path» is accepted with its quotes. A name in the table is changed
    by a double-click on it (or F2 on the chosen row): it is what the tables, the charts and the list of analyses call the
    sample; two samples with one name get «(2)» when the analysis starts.
+   **Trim…** cuts the adapters and the poor tails off the reads of the samples in the list and puts the trimmed files, in a new folder,
+   in place of the old ones, which are only read ([trimming.md](trimming.md)).
    **Run in turns that fit the disk** (off by default): with more than one sample, MetaPool first counts the
    reads of each sample, shows a plan — turns that fit the free disk now, the largest samples first, and any sample
    that does not fit even alone — and after «Yes» runs one turn after another, each a job of its own. Each turn is

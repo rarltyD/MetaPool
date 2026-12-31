@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "purpose": "Real reads, a real reference and cutadapt for tests/runtime/check_real_amplicons.py; not shipped",
-  "downloaded": "2026-12-24, with the owner's consent (760 MB); the copies are kept outside the repository, a folder per group",
+  "purpose": "Real reads, real references and cutadapt for the checks of MetaGenus (tests/runtime/check_real_amplicons.py, check_metagenus.py, check_metagenus_mixtures.py); not shipped",
+  "downloaded": "with the owner's consent: the 16S on 2026-12-24 (760 MB), the fungi, the algae, UNITE and PR2 on 2026-12-31 (1.1 GB); the copies are kept outside the repository, a folder per group",
   "groups": {
     "reads-mock": {
       "what": "16S amplicons of three mock communities, V3-V4 (341F/785R) and V4 (515F/806R), MiSeq 2 x 300, two or three libraries of each: ZymoBIOMICS D6306 (8 bacteria), ZIEL-I (13), ZIEL-II (19)",
@@ -517,6 +517,1926 @@
           "size_bytes": 147647,
           "sha256": "69dd8c72c2e04dfefa86a0d71d79cbe5ec918629469cd91b6e55cea4c945f845",
           "licence": "PSF-2.0"
+        }
+      }
+    },
+    "reads-fungi": {
+      "what": "ITS amplicons of mixtures of 19 fungi of known sequences, MiSeq: AL1, the ITS1 between BITS and B58S3; AL2, ITS1F/ITS2 and ITS3-KYO2/ITS4-KYO3 together in every library. E: even, A and B: staggered; Neg: negative controls; three libraries of each way of making them",
+      "source": "ENA, study PRJNA377530",
+      "paper": "Bakker 2018, Molecular Ecology Resources 18(3), doi:10.1111/1755-0998.12760",
+      "known_sequences": "examples/fungal_mock of THAPBI PICT (MIT), https://github.com/peterjc/thapbi-pict: the ITS1 and ITS2 of every member",
+      "known": {
+        "known_ITS1.fasta": {
+          "size_bytes": 7670,
+          "sha256": "5e24e5f9dd00a272d24560691631392bb82eec359738058b8552155c5e2aed37"
+        },
+        "known_ITS2.fasta": {
+          "size_bytes": 11427,
+          "sha256": "ef1a88819d728583f6276d3115c8ef32e7a4585a096dc8d7080a683a6d2d1b08"
+        }
+      },
+      "samples": {
+        "AL1-A_HC_1": {
+          "run": "SRR5314363",
+          "pairs": 33555,
+          "files": {
+            "SRR5314363_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/003/SRR5314363/SRR5314363_1.fastq.gz",
+              "size_bytes": 2071322,
+              "md5_ena": "3d9c8a474d02325f14e602d36df8be4b",
+              "sha256": "926a5e5dbe20b5c00476ba268cf40bd0c069d1392ec9b55e106ceb86d39d857f"
+            },
+            "SRR5314363_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/003/SRR5314363/SRR5314363_2.fastq.gz",
+              "size_bytes": 2374549,
+              "md5_ena": "e4a75b7fa9e5cb92761897ccbc55f6d8",
+              "sha256": "60b070b16ce17bd4d647d7b797c807bd7f9b81f7be1bc588923f54b7d39bf65a"
+            }
+          }
+        },
+        "AL1-A_HC_2": {
+          "run": "SRR5314362",
+          "pairs": 47813,
+          "files": {
+            "SRR5314362_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/002/SRR5314362/SRR5314362_1.fastq.gz",
+              "size_bytes": 2828138,
+              "md5_ena": "2c0b1d3df1f398cbff645a55e7a35a59",
+              "sha256": "60455d1c040335c827e22b9aab7bc514bdd8dfdc6bdfc9a429b5be710e95b57b"
+            },
+            "SRR5314362_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/002/SRR5314362/SRR5314362_2.fastq.gz",
+              "size_bytes": 3492758,
+              "md5_ena": "3413274b1af010d92c0f36eb9ed54498",
+              "sha256": "4118edef99e86e679a9deb86d36e2985ba1d79b551f6428d2394e5c896957936"
+            }
+          }
+        },
+        "AL1-A_HC_3": {
+          "run": "SRR5314361",
+          "pairs": 18129,
+          "files": {
+            "SRR5314361_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/001/SRR5314361/SRR5314361_1.fastq.gz",
+              "size_bytes": 1428389,
+              "md5_ena": "05690f522d548894383bef632eaf8f53",
+              "sha256": "0f0a7ab1aa84adeb17ad00e32ce1ae52058dd5f66127c6ae1c085fdb42b0a86a"
+            },
+            "SRR5314361_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/001/SRR5314361/SRR5314361_2.fastq.gz",
+              "size_bytes": 1272800,
+              "md5_ena": "ea62496ce5ed4172b8d325e2c7cee1eb",
+              "sha256": "2cda83584b2ba6b7a9498f44163c2afef716d860dc83061fdf6f94a5e8b9e08c"
+            }
+          }
+        },
+        "AL1-A_LE_1": {
+          "run": "SRR5314360",
+          "pairs": 24324,
+          "files": {
+            "SRR5314360_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/000/SRR5314360/SRR5314360_1.fastq.gz",
+              "size_bytes": 1528168,
+              "md5_ena": "13bff32a835664bb89c0d794508774a9",
+              "sha256": "9f36cdbf9be7d956f5505d0f9a351db2b06e7b1dcfa61018578fb5d8193ac42a"
+            },
+            "SRR5314360_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/000/SRR5314360/SRR5314360_2.fastq.gz",
+              "size_bytes": 1732033,
+              "md5_ena": "873d4e0acbfd32512a4709d87806ba32",
+              "sha256": "ed046498347ebd02b47478fcb12e5ac56e075dda2d7cc78e0dc1cbff3b3dce07"
+            }
+          }
+        },
+        "AL1-A_LE_2": {
+          "run": "SRR5314359",
+          "pairs": 40631,
+          "files": {
+            "SRR5314359_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/009/SRR5314359/SRR5314359_1.fastq.gz",
+              "size_bytes": 2605395,
+              "md5_ena": "2b5718c8f38facc068a554661802e7b9",
+              "sha256": "02a888b8dc548895d028db8b8069e003b1a7ec2ab527010c01177900c5c161b3"
+            },
+            "SRR5314359_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/009/SRR5314359/SRR5314359_2.fastq.gz",
+              "size_bytes": 2921266,
+              "md5_ena": "4c0f3cc68227cb24791845ad631635e1",
+              "sha256": "a4afb2bba07892e7063d5948fdd78754544c6323d241f895a5304db833debe30"
+            }
+          }
+        },
+        "AL1-A_LE_3": {
+          "run": "SRR5314358",
+          "pairs": 34112,
+          "files": {
+            "SRR5314358_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/008/SRR5314358/SRR5314358_1.fastq.gz",
+              "size_bytes": 2050735,
+              "md5_ena": "f5015885d968cbd22f3d270ba6453134",
+              "sha256": "663dfc2ad9902f69ac846f6a40cd0bf090aba75a9d2f5b6752a201d08d25597f"
+            },
+            "SRR5314358_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/008/SRR5314358/SRR5314358_2.fastq.gz",
+              "size_bytes": 2572352,
+              "md5_ena": "416a3d9bf08eb362705cd39e68eb8921",
+              "sha256": "767748b2017d0ee6bae559afb0358e5a8b0665aa4ade5d7d2350afba8c2a9a46"
+            }
+          }
+        },
+        "AL1-A_SW_1": {
+          "run": "SRR5314357",
+          "pairs": 38951,
+          "files": {
+            "SRR5314357_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314357/SRR5314357_1.fastq.gz",
+              "size_bytes": 2336547,
+              "md5_ena": "8d6860816158db77dcf5f939b97daf0e",
+              "sha256": "ad8d648ee31ffeacbea51d38a1120317c221dcad9fbf3ff44e195fadd846fd7c"
+            },
+            "SRR5314357_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314357/SRR5314357_2.fastq.gz",
+              "size_bytes": 2940383,
+              "md5_ena": "9b5cb86b1d32d3ef3fb994179640049a",
+              "sha256": "fec13f7b93985cabeb5a2394a22a73d1cee94f915e38291b21420f12a26e697c"
+            }
+          }
+        },
+        "AL1-A_SW_2": {
+          "run": "SRR5314356",
+          "pairs": 41924,
+          "files": {
+            "SRR5314356_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314356/SRR5314356_1.fastq.gz",
+              "size_bytes": 2526482,
+              "md5_ena": "cc36a28ada66ddde5db8470785cb8de1",
+              "sha256": "1de8f6f6d63da2e5afeb50fca5d9d6abc766632a552d61da8853ca073b2b45a7"
+            },
+            "SRR5314356_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314356/SRR5314356_2.fastq.gz",
+              "size_bytes": 3213984,
+              "md5_ena": "86fb5da7524ab5ffc4b563b7c27a7ff9",
+              "sha256": "35534f00ad85ccf4a2520a694df6c271cb38db277befacbf9dad2643f980edf9"
+            }
+          }
+        },
+        "AL1-A_SW_3": {
+          "run": "SRR5314355",
+          "pairs": 88537,
+          "files": {
+            "SRR5314355_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314355/SRR5314355_1.fastq.gz",
+              "size_bytes": 5505515,
+              "md5_ena": "b10999262321a5166dff46ee13ddc22b",
+              "sha256": "6bbe206e34a8914d173dbffeedb962e071bfb4efd2c7bb0437822f5eb018fecb"
+            },
+            "SRR5314355_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314355/SRR5314355_2.fastq.gz",
+              "size_bytes": 6723270,
+              "md5_ena": "3b034d1c466e33805bbf5658022ff7a8",
+              "sha256": "8fcd3f65a96cd6b80ca5087d10b9dbbfeef2f4f8570ff9ec3b9a2adc62d0ff58"
+            }
+          }
+        },
+        "AL1-B_HC_1": {
+          "run": "SRR5314351",
+          "pairs": 22292,
+          "files": {
+            "SRR5314351_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/001/SRR5314351/SRR5314351_1.fastq.gz",
+              "size_bytes": 1347626,
+              "md5_ena": "4ce53e752795f13e68ef9dc482a43d6c",
+              "sha256": "33df942a7a7ba6071b6e7645152531a18a650482a2fdda4b35a061999be4213e"
+            },
+            "SRR5314351_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/001/SRR5314351/SRR5314351_2.fastq.gz",
+              "size_bytes": 1573811,
+              "md5_ena": "a1ebfe9dbcc4b6a6351bf0d81d58c04f",
+              "sha256": "648235ba8f0c23710ab4599db070d036b31fde55a12f18b4bc639b5a2edc20cb"
+            }
+          }
+        },
+        "AL1-B_HC_2": {
+          "run": "SRR5314350",
+          "pairs": 20226,
+          "files": {
+            "SRR5314350_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/000/SRR5314350/SRR5314350_1.fastq.gz",
+              "size_bytes": 1361121,
+              "md5_ena": "9ca6f60dfc49da7064deb37e211b0ede",
+              "sha256": "72b528fc656afcce7ac40f6ee19df7605de73550a7d8ee5f7e010e7959dd096d"
+            },
+            "SRR5314350_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/000/SRR5314350/SRR5314350_2.fastq.gz",
+              "size_bytes": 1326187,
+              "md5_ena": "94dbc5fa64349ba4cb9309ff85883878",
+              "sha256": "62847b2b1928d446493e6298048f9a7a73b308f9c483070e3c0fe551454a2f4d"
+            }
+          }
+        },
+        "AL1-B_HC_3": {
+          "run": "SRR5314349",
+          "pairs": 24729,
+          "files": {
+            "SRR5314349_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/009/SRR5314349/SRR5314349_1.fastq.gz",
+              "size_bytes": 1471142,
+              "md5_ena": "230046dd21437645a96d4d5f398a723f",
+              "sha256": "656df1fb0c52f7056e885f4c7c0c2d116ae3f689b7b75898fafe2d32443a4af4"
+            },
+            "SRR5314349_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/009/SRR5314349/SRR5314349_2.fastq.gz",
+              "size_bytes": 1663624,
+              "md5_ena": "3fbd6b498b4c5a726671feb2a7be4c11",
+              "sha256": "07e516c139ff7ef82a64059de01edadc2dba78606a641f5f8daca431a4732ef4"
+            }
+          }
+        },
+        "AL1-B_LE_1": {
+          "run": "SRR5314348",
+          "pairs": 50370,
+          "files": {
+            "SRR5314348_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/008/SRR5314348/SRR5314348_1.fastq.gz",
+              "size_bytes": 3139711,
+              "md5_ena": "9f361f21725f47a39d2a3dc5ebccf7b2",
+              "sha256": "1ae582ddc1c806561872023c87265695686be26d2b52a1d88539a9eae88e8ad2"
+            },
+            "SRR5314348_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/008/SRR5314348/SRR5314348_2.fastq.gz",
+              "size_bytes": 3658600,
+              "md5_ena": "c8fb6e7ae69a5d47259408430d95f0a9",
+              "sha256": "289c8d4bdd7d6831d9ac595bdbdf528d4b00518ad2674be5d039f3fd94c1e88b"
+            }
+          }
+        },
+        "AL1-B_LE_2": {
+          "run": "SRR5314347",
+          "pairs": 43020,
+          "files": {
+            "SRR5314347_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314347/SRR5314347_1.fastq.gz",
+              "size_bytes": 2623982,
+              "md5_ena": "9a41c9745447800e8cee1e6adf9f9690",
+              "sha256": "a816fb5d3fa808510d2b7d91b476853c3807b69471271811600137107ed823bb"
+            },
+            "SRR5314347_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314347/SRR5314347_2.fastq.gz",
+              "size_bytes": 3193613,
+              "md5_ena": "e21f7b58b87820b4b14a817aad886e13",
+              "sha256": "8a717f66e7dd41ffc4d2060c43b8c4ba001ca1288c1c7966a5fa6c4327e58d8c"
+            }
+          }
+        },
+        "AL1-B_LE_3": {
+          "run": "SRR5314346",
+          "pairs": 44181,
+          "files": {
+            "SRR5314346_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314346/SRR5314346_1.fastq.gz",
+              "size_bytes": 2949882,
+              "md5_ena": "14b70b854f408ce7f2a2f6b50a9e508f",
+              "sha256": "e71845d9919eeb85cebd25df00812244bd08d190916736b1a7c4715269930a8b"
+            },
+            "SRR5314346_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314346/SRR5314346_2.fastq.gz",
+              "size_bytes": 3049717,
+              "md5_ena": "fcdf063a61faab480da274f1fbc6eaec",
+              "sha256": "c9c2744d079bdd94f46cb90ef265ddcdc533d18817703bce89ee1fc27a0dcbd4"
+            }
+          }
+        },
+        "AL1-B_SW_1": {
+          "run": "SRR5314345",
+          "pairs": 23859,
+          "files": {
+            "SRR5314345_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314345/SRR5314345_1.fastq.gz",
+              "size_bytes": 1444000,
+              "md5_ena": "dc40ea83261f18e64091ebbc82f598d6",
+              "sha256": "850aaedce06bc85414ed5598187935a306fa602dcc1fb29d204a2481f4a9eff4"
+            },
+            "SRR5314345_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314345/SRR5314345_2.fastq.gz",
+              "size_bytes": 1817808,
+              "md5_ena": "445edd51492de8b8314325e2ec4cb4be",
+              "sha256": "57494aa27b451637e23cee97ac47aacb8c8230d52ad6af901511a396ac5c4935"
+            }
+          }
+        },
+        "AL1-B_SW_2": {
+          "run": "SRR5314344",
+          "pairs": 60624,
+          "files": {
+            "SRR5314344_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/004/SRR5314344/SRR5314344_1.fastq.gz",
+              "size_bytes": 3740889,
+              "md5_ena": "f7a0e6849d7758eb3a80bb8cc8cbe94a",
+              "sha256": "e92245725c622e8203c0d9d3e4607947f1e5e9d33a28d9b4227e2fb2bda8c4c3"
+            },
+            "SRR5314344_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/004/SRR5314344/SRR5314344_2.fastq.gz",
+              "size_bytes": 4583674,
+              "md5_ena": "31c972c62d892346f017dd0643db2fb5",
+              "sha256": "118dc6fa9ccf67850ca975d9086ff38849f18aa7a86fdd8642581e59e8b092d7"
+            }
+          }
+        },
+        "AL1-B_SW_3": {
+          "run": "SRR5314343",
+          "pairs": 60906,
+          "files": {
+            "SRR5314343_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/003/SRR5314343/SRR5314343_1.fastq.gz",
+              "size_bytes": 3837470,
+              "md5_ena": "53a1ed50773f88c2f5ab78f5a54c1d70",
+              "sha256": "6c11e4d15c85a74ce3d90507d34c41c7b97a4fab254eaacc3123e9c0533995e6"
+            },
+            "SRR5314343_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/003/SRR5314343/SRR5314343_2.fastq.gz",
+              "size_bytes": 4807180,
+              "md5_ena": "fc8dcef535c8e21a6d1fbd7434d457d4",
+              "sha256": "99ed4cffea240a2e27aff2f061dbba1ab0178c7579ffdfc3719da4c1ebe1dd6d"
+            }
+          }
+        },
+        "AL1-E_HC_1": {
+          "run": "SRR5314337",
+          "pairs": 34891,
+          "files": {
+            "SRR5314337_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314337/SRR5314337_1.fastq.gz",
+              "size_bytes": 2412781,
+              "md5_ena": "958d42b27e0f4a981be0fdb2460a7b23",
+              "sha256": "fd46d3335491e405b293f1168d709dab2e9eaa772d3b57cbb280d79de5346c18"
+            },
+            "SRR5314337_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314337/SRR5314337_2.fastq.gz",
+              "size_bytes": 2832875,
+              "md5_ena": "1b66dca9de2f9be1095966dfe0f9304e",
+              "sha256": "930cc065b4608c4893e1eddf273d8d9ef32c6296d25c7e317f827d141026b000"
+            }
+          }
+        },
+        "AL1-E_HC_2": {
+          "run": "SRR5314339",
+          "pairs": 25946,
+          "files": {
+            "SRR5314339_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/009/SRR5314339/SRR5314339_1.fastq.gz",
+              "size_bytes": 1697598,
+              "md5_ena": "b638aa7e2cddbac1b8a7cb7d01c1bc14",
+              "sha256": "d244afc17c3bf5647d31d43be54a96471bf018e414e6cf5aba6798601d94901b"
+            },
+            "SRR5314339_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/009/SRR5314339/SRR5314339_2.fastq.gz",
+              "size_bytes": 2078322,
+              "md5_ena": "749518959f3284d4d095cb513133e402",
+              "sha256": "f4b61a671e792db9184c4761fbc5368feca97ba94f27611ca6624db205fd5890"
+            }
+          }
+        },
+        "AL1-E_HC_3": {
+          "run": "SRR5314338",
+          "pairs": 31965,
+          "files": {
+            "SRR5314338_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/008/SRR5314338/SRR5314338_1.fastq.gz",
+              "size_bytes": 2132306,
+              "md5_ena": "a3548e1822b6e5e4139d15e2a50ce75a",
+              "sha256": "425a938cb45d73fc4d3023ff63e8c757f5f37783e19e2cc37f1b863e396a125d"
+            },
+            "SRR5314338_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/008/SRR5314338/SRR5314338_2.fastq.gz",
+              "size_bytes": 2532185,
+              "md5_ena": "cf31009e8491b7ded15a429e4f3f7af1",
+              "sha256": "6cca6fe67b233950ab5a824c2627445c6d0042fa56d9d3ba9f08f58b1bb06804"
+            }
+          }
+        },
+        "AL1-E_LE_1": {
+          "run": "SRR5314336",
+          "pairs": 44545,
+          "files": {
+            "SRR5314336_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314336/SRR5314336_1.fastq.gz",
+              "size_bytes": 3256039,
+              "md5_ena": "a536dbdc5fa8ad5c6225a1c569d32bf1",
+              "sha256": "f95feb8f74d8c2ce78271443b0e4e3bdb6f7e586bc82913ce4d84693afbe4559"
+            },
+            "SRR5314336_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314336/SRR5314336_2.fastq.gz",
+              "size_bytes": 3451406,
+              "md5_ena": "9c48968644489f9f682200a93656ce01",
+              "sha256": "00fa60215f3607197224b87dc7e71aebe6d307a4f6780d274269f4427314a0c4"
+            }
+          }
+        },
+        "AL1-E_LE_2": {
+          "run": "SRR5314335",
+          "pairs": 35834,
+          "files": {
+            "SRR5314335_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314335/SRR5314335_1.fastq.gz",
+              "size_bytes": 2295103,
+              "md5_ena": "d36c8dbc3141dd129a8c898a04ac86ed",
+              "sha256": "2ecbc7454c0d1f7b4f086f36b15181242bc1d2d1ca800deaf0fdc8ece829a59f"
+            },
+            "SRR5314335_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314335/SRR5314335_2.fastq.gz",
+              "size_bytes": 2832151,
+              "md5_ena": "e40375b91dde1638899d67d93fa472ae",
+              "sha256": "e36149603a03f585d346eee11fdb3f6869f8dc614d76981fec20fba18b440fb0"
+            }
+          }
+        },
+        "AL1-E_LE_3": {
+          "run": "SRR5314334",
+          "pairs": 31448,
+          "files": {
+            "SRR5314334_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/004/SRR5314334/SRR5314334_1.fastq.gz",
+              "size_bytes": 2053867,
+              "md5_ena": "1430391b861c33dc0fd6d71818aa7beb",
+              "sha256": "5352799b9286d062914dde1671a0bb8410ca0bed3fdc8f1b33a9de86301a6108"
+            },
+            "SRR5314334_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/004/SRR5314334/SRR5314334_2.fastq.gz",
+              "size_bytes": 2566101,
+              "md5_ena": "75c87c95c8a06946b17622387d819542",
+              "sha256": "97fa334598c17346935407b868610810eb851ec3763748a2770cb3d4bd6d792a"
+            }
+          }
+        },
+        "AL1-E_SW_1": {
+          "run": "SRR5314333",
+          "pairs": 29490,
+          "files": {
+            "SRR5314333_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/003/SRR5314333/SRR5314333_1.fastq.gz",
+              "size_bytes": 1945218,
+              "md5_ena": "ecc77270dd83435de2f702be75c314d7",
+              "sha256": "141bf4c94f1a27228a341c52d51e364e749e084918bd1a49d3108fe4e2693ecb"
+            },
+            "SRR5314333_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/003/SRR5314333/SRR5314333_2.fastq.gz",
+              "size_bytes": 2527546,
+              "md5_ena": "f612742746146e2ced96cd5ba1281417",
+              "sha256": "5d840b857a9a105627474f6e288da2c6888bf2f29d6cae96aecf8c11cf554ae0"
+            }
+          }
+        },
+        "AL1-E_SW_2": {
+          "run": "SRR5314332",
+          "pairs": 42604,
+          "files": {
+            "SRR5314332_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/002/SRR5314332/SRR5314332_1.fastq.gz",
+              "size_bytes": 3151418,
+              "md5_ena": "f1d7750ea71bb127fbf79140adbb06d4",
+              "sha256": "1f95955728552bf1c61e17bcaa85a4ad5648d56d65def0b5525d04678df00f32"
+            },
+            "SRR5314332_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/002/SRR5314332/SRR5314332_2.fastq.gz",
+              "size_bytes": 3411389,
+              "md5_ena": "62ae24e421893c20689be5d2206cc7cd",
+              "sha256": "464ea982d64d1834ce1a86515d853ca546480c40ea1ef49b4f94e8e919321be0"
+            }
+          }
+        },
+        "AL1-E_SW_3": {
+          "run": "SRR5314331",
+          "pairs": 17399,
+          "files": {
+            "SRR5314331_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/001/SRR5314331/SRR5314331_1.fastq.gz",
+              "size_bytes": 1169673,
+              "md5_ena": "2cfb079e5d9173808a05d28e18368ed7",
+              "sha256": "15641f00ed46f8c6c2f2a9eb8b26ffc64b895550a94b82a398d69c970125eda7"
+            },
+            "SRR5314331_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/001/SRR5314331/SRR5314331_2.fastq.gz",
+              "size_bytes": 1429636,
+              "md5_ena": "6faa3ff22b3f80c47e66286b46753761",
+              "sha256": "a5d55c875538c52a4a76b00628c5fa4e5b2ad9a83c658f0b90cfb28bec3d0eb9"
+            }
+          }
+        },
+        "AL1-Neg_DNA_1": {
+          "run": "SRR5314317",
+          "pairs": 12564,
+          "files": {
+            "SRR5314317_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314317/SRR5314317_1.fastq.gz",
+              "size_bytes": 763256,
+              "md5_ena": "63e7af71781c2f14806ef12750c7bc32",
+              "sha256": "6d6b87102463873391c9ae42b8fe22fe514d37e6c0a20f7d32e4f2adbbae64b0"
+            },
+            "SRR5314317_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/007/SRR5314317/SRR5314317_2.fastq.gz",
+              "size_bytes": 881535,
+              "md5_ena": "eca9b4335e4a08f525ecf979d7ad18ed",
+              "sha256": "1fe0271a76beba9e678ba906b1c011bd1571c327825308919158f81b0d67c3d6"
+            }
+          }
+        },
+        "AL1-Neg_DNA_2": {
+          "run": "SRR5314316",
+          "pairs": 16297,
+          "files": {
+            "SRR5314316_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314316/SRR5314316_1.fastq.gz",
+              "size_bytes": 955579,
+              "md5_ena": "df23843155500f9610e6f0d4f992ef8a",
+              "sha256": "fbf0423d3ddc216e6fa6c6925dfa1df23b4ae7dd4ef48b5fc2ef268ee677d140"
+            },
+            "SRR5314316_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/006/SRR5314316/SRR5314316_2.fastq.gz",
+              "size_bytes": 1201474,
+              "md5_ena": "35de257fea8e0cf3a21fc3a6ede829f6",
+              "sha256": "28c7f8ac2ac7b88281b97f50489e8fbfda6b7c044bd1c73f500c8ce18a85a30f"
+            }
+          }
+        },
+        "AL1-Neg_PCR_1": {
+          "run": "SRR5314315",
+          "pairs": 19406,
+          "files": {
+            "SRR5314315_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314315/SRR5314315_1.fastq.gz",
+              "size_bytes": 812394,
+              "md5_ena": "c348a49e5ef28027f5f1aec6d0f777e4",
+              "sha256": "9476044a380b68c01ffabde4659eeddf169a832a4089efba752d9072c8734688"
+            },
+            "SRR5314315_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/005/SRR5314315/SRR5314315_2.fastq.gz",
+              "size_bytes": 1031473,
+              "md5_ena": "d484fe159b0ea1f58780a38da371e976",
+              "sha256": "24cd3c8d6ab6cd4aeee3812f1b78fedb85f5dea32d960ebec71b5507ab60920a"
+            }
+          }
+        },
+        "AL1-Neg_PCR_2": {
+          "run": "SRR5314314",
+          "pairs": 7285,
+          "files": {
+            "SRR5314314_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/004/SRR5314314/SRR5314314_1.fastq.gz",
+              "size_bytes": 361141,
+              "md5_ena": "8a186b6422c7ed67e3003e0de24cf8a2",
+              "sha256": "94bf8267d8bbf9842c97ec7d670bc25aa3ead09ee418199b0fcec10a510d9948"
+            },
+            "SRR5314314_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR531/004/SRR5314314/SRR5314314_2.fastq.gz",
+              "size_bytes": 448264,
+              "md5_ena": "ac59274f08c97ad5d4b8c92038b69725",
+              "sha256": "588065d22fbf45b606230a1aa0598bd44bdd9ff7f4050df025f5245691001ddf"
+            }
+          }
+        },
+        "AL2-A_GoTaq_1": {
+          "run": "SRR5838518",
+          "pairs": 75180,
+          "files": {
+            "SRR5838518_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/008/SRR5838518/SRR5838518_1.fastq.gz",
+              "size_bytes": 5238596,
+              "md5_ena": "2d1ed4db8e2d60620d68e29bac89d6f4",
+              "sha256": "55a86d18d4257b1ac842b89be72a0f1953789d4b614b73b4fd0d1d729ab8354a"
+            },
+            "SRR5838518_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/008/SRR5838518/SRR5838518_2.fastq.gz",
+              "size_bytes": 7479045,
+              "md5_ena": "0a40009f87e4ebba0c4b5f02a883d76f",
+              "sha256": "bd4119e16f98a17d356299debd68e67d018604e11cf714887aed18f49066898c"
+            }
+          }
+        },
+        "AL2-A_GoTaq_2": {
+          "run": "SRR5838517",
+          "pairs": 53065,
+          "files": {
+            "SRR5838517_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/007/SRR5838517/SRR5838517_1.fastq.gz",
+              "size_bytes": 3546135,
+              "md5_ena": "1ca5274aadb83f2de08785c0bb51c8f0",
+              "sha256": "36a15f7eca1794d884566144a7403c1fdde9cf317ab8f8e910105f17c7170e3d"
+            },
+            "SRR5838517_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/007/SRR5838517/SRR5838517_2.fastq.gz",
+              "size_bytes": 5397015,
+              "md5_ena": "dabf91a39725efb900c2c4620086abd9",
+              "sha256": "013c14de1288a18c495a89a7dbf05d595a2af7bd63a9fc20c2a85430e3d090b7"
+            }
+          }
+        },
+        "AL2-A_GoTaq_3": {
+          "run": "SRR5838520",
+          "pairs": 71611,
+          "files": {
+            "SRR5838520_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/000/SRR5838520/SRR5838520_1.fastq.gz",
+              "size_bytes": 4346728,
+              "md5_ena": "55b92e3523e3c6c652dbb3dfadba805c",
+              "sha256": "4eac64f08e2830d412def2e96ee5f6c1b451e31214a7cdd7c7d5fc5cf140426e"
+            },
+            "SRR5838520_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/000/SRR5838520/SRR5838520_2.fastq.gz",
+              "size_bytes": 7336527,
+              "md5_ena": "bdd7f0e9028d9f7a4034939358a509c3",
+              "sha256": "e02c8419a339553dfcd3748a2da8e686cf1963f9fd4ce12d8dea22021af684f9"
+            }
+          }
+        },
+        "AL2-A_Phusion_1": {
+          "run": "SRR5838519",
+          "pairs": 24348,
+          "files": {
+            "SRR5838519_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/009/SRR5838519/SRR5838519_1.fastq.gz",
+              "size_bytes": 1541073,
+              "md5_ena": "09050510c8bdc7b6b0f6b60e1b46b668",
+              "sha256": "de0e4e12d925dd5d40739299c789cdad4c3bfe6fdb935a3b8eb9e96d45ff2247"
+            },
+            "SRR5838519_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/009/SRR5838519/SRR5838519_2.fastq.gz",
+              "size_bytes": 2313125,
+              "md5_ena": "ec78ee7ad59330017c9e4b923b60baf9",
+              "sha256": "8688cf02633685a5635877486373d7ae3f23a66774903d1d0927b0153128b64c"
+            }
+          }
+        },
+        "AL2-A_Phusion_2": {
+          "run": "SRR5838514",
+          "pairs": 44884,
+          "files": {
+            "SRR5838514_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/004/SRR5838514/SRR5838514_1.fastq.gz",
+              "size_bytes": 2810921,
+              "md5_ena": "390715f61cbe38fb4a3a8d68bc40b286",
+              "sha256": "4dac1ba0eed5baa54622dafd04b3754e97dd7466d6f2ab5d560bb34f3bb19813"
+            },
+            "SRR5838514_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/004/SRR5838514/SRR5838514_2.fastq.gz",
+              "size_bytes": 4563950,
+              "md5_ena": "662cceca80726cb3246eb0a37031115c",
+              "sha256": "32755ac6992e0fed1859e7013dde126e118b71d6aacfa9daeedf86d0ecaa112a"
+            }
+          }
+        },
+        "AL2-A_Phusion_3": {
+          "run": "SRR5838513",
+          "pairs": 31605,
+          "files": {
+            "SRR5838513_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/003/SRR5838513/SRR5838513_1.fastq.gz",
+              "size_bytes": 1790799,
+              "md5_ena": "4f09545e9147dfde43113dbe2fb3f707",
+              "sha256": "b004c2b345b617c9cbd67ebdfb2eb65919893160c254cd18c8e9167cb5ed3f75"
+            },
+            "SRR5838513_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/003/SRR5838513/SRR5838513_2.fastq.gz",
+              "size_bytes": 3128527,
+              "md5_ena": "3ff05dc9799167e82e4030c47330ffe4",
+              "sha256": "56d3b9dc9cb093318f979a2b77cf85771afd7bfabd924bb332cd738f6fcfc916"
+            }
+          }
+        },
+        "AL2-A_PreAmp_1": {
+          "run": "SRR5838516",
+          "pairs": 43933,
+          "files": {
+            "SRR5838516_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/006/SRR5838516/SRR5838516_1.fastq.gz",
+              "size_bytes": 3422451,
+              "md5_ena": "a9963b1648466750c13e268262007ada",
+              "sha256": "a5e6caa11b147424a5c69280b39aa511c7321da87a8df54cd6a33651d57e233b"
+            },
+            "SRR5838516_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/006/SRR5838516/SRR5838516_2.fastq.gz",
+              "size_bytes": 5321369,
+              "md5_ena": "c5586c9fbb37f8d10b34a264bff1051c",
+              "sha256": "6fdc92ea5d44ef3bf196f610ee7a4f30e4e32b23aadaaace2778455d2a14ea27"
+            }
+          }
+        },
+        "AL2-A_PreAmp_2": {
+          "run": "SRR5838515",
+          "pairs": 63804,
+          "files": {
+            "SRR5838515_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/005/SRR5838515/SRR5838515_1.fastq.gz",
+              "size_bytes": 4656093,
+              "md5_ena": "9c5be40acbe416c5abceb100ebe01d18",
+              "sha256": "e04c3391c6d58b6488e11e9fcc2c35625eea22e306374df51859a7cc6a0b6268"
+            },
+            "SRR5838515_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/005/SRR5838515/SRR5838515_2.fastq.gz",
+              "size_bytes": 6813524,
+              "md5_ena": "2356a5902cc5d59769360dd9df53e6f3",
+              "sha256": "29c1f6afde68422a10eba511b7e66d320d638e8d2f1b64c4ae3193f64e0cd964"
+            }
+          }
+        },
+        "AL2-A_PreAmp_3": {
+          "run": "SRR5838522",
+          "pairs": 55104,
+          "files": {
+            "SRR5838522_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/002/SRR5838522/SRR5838522_1.fastq.gz",
+              "size_bytes": 3732607,
+              "md5_ena": "253d11c872991d1c51c135bfc66e4a2c",
+              "sha256": "4e8e376d6ac7480a87a3cab5f6030a07866dd876329e29131bb829980573fd49"
+            },
+            "SRR5838522_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/002/SRR5838522/SRR5838522_2.fastq.gz",
+              "size_bytes": 5941910,
+              "md5_ena": "aecef1b683c5966323de77148f235913",
+              "sha256": "c3bcc080ba6c5641f183da0884d8e9214c7a5057228a083df58ecd52507b96d7"
+            }
+          }
+        },
+        "AL2-B_GoTaq_1": {
+          "run": "SRR5838521",
+          "pairs": 63398,
+          "files": {
+            "SRR5838521_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/001/SRR5838521/SRR5838521_1.fastq.gz",
+              "size_bytes": 4264935,
+              "md5_ena": "1a355117010cd76d4459e68d9194f44b",
+              "sha256": "1fe73908679379dc1b239fcfe3d37253f382561bbd85b60c2c2b7a6c7bb4b42a"
+            },
+            "SRR5838521_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/001/SRR5838521/SRR5838521_2.fastq.gz",
+              "size_bytes": 6312443,
+              "md5_ena": "4e58ffd25092a838e927d5c2b0368f73",
+              "sha256": "473127513fded2a361120402dd05dbac0f06bb90d85270b735036f437152db65"
+            }
+          }
+        },
+        "AL2-B_GoTaq_2": {
+          "run": "SRR5838510",
+          "pairs": 71197,
+          "files": {
+            "SRR5838510_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/000/SRR5838510/SRR5838510_1.fastq.gz",
+              "size_bytes": 4368654,
+              "md5_ena": "70f16e4dcb131668b9b4f118e6c1d2ce",
+              "sha256": "df7828f20fad65fba673db1d410c1784df283265d9c8689d931047eacab69b2e"
+            },
+            "SRR5838510_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/000/SRR5838510/SRR5838510_2.fastq.gz",
+              "size_bytes": 6717448,
+              "md5_ena": "6d11d1e7705f549fb4a26e4a93fa39bf",
+              "sha256": "74e9cb0b4f2764380d616896258d0c83cc753ccf105c129e68c4df489c01ec3e"
+            }
+          }
+        },
+        "AL2-B_GoTaq_3": {
+          "run": "SRR5838509",
+          "pairs": 50873,
+          "files": {
+            "SRR5838509_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/009/SRR5838509/SRR5838509_1.fastq.gz",
+              "size_bytes": 3536741,
+              "md5_ena": "cf85fb8974f684f2cd8bb16b2f933395",
+              "sha256": "66d41358aecdfd509a7d9dc99cbbf2ecc78af170c6fb80d6d54187ec2a7653d0"
+            },
+            "SRR5838509_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/009/SRR5838509/SRR5838509_2.fastq.gz",
+              "size_bytes": 5231777,
+              "md5_ena": "4ff2f61e3b469d6af261e704dd746e00",
+              "sha256": "7dd66167d370dda648e138b4dee1bb8264631698f96212da7b9fca986e5817a0"
+            }
+          }
+        },
+        "AL2-B_Phusion_1": {
+          "run": "SRR5838508",
+          "pairs": 30784,
+          "files": {
+            "SRR5838508_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/008/SRR5838508/SRR5838508_1.fastq.gz",
+              "size_bytes": 2226020,
+              "md5_ena": "2b4f1e0e21641f1bc0acb68a541bcd51",
+              "sha256": "76dcba7f7cea4b51eb962f7596d460f1468505a673926395b8ef17bb2364ef91"
+            },
+            "SRR5838508_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/008/SRR5838508/SRR5838508_2.fastq.gz",
+              "size_bytes": 3049333,
+              "md5_ena": "37aee289b4c0e5a52c5959d8f0a78579",
+              "sha256": "1717b2c936e913a7d5e1effc20f4871a34796a3144d96c41388c4b0e2b8f3640"
+            }
+          }
+        },
+        "AL2-B_Phusion_2": {
+          "run": "SRR5838507",
+          "pairs": 33865,
+          "files": {
+            "SRR5838507_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/007/SRR5838507/SRR5838507_1.fastq.gz",
+              "size_bytes": 2044989,
+              "md5_ena": "624fba370fbcc5c5961ed33fac74ae96",
+              "sha256": "1fbb63f216cef6d3965830ced72ccd7e58fada4973834245f15bc1e1208df432"
+            },
+            "SRR5838507_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/007/SRR5838507/SRR5838507_2.fastq.gz",
+              "size_bytes": 3496324,
+              "md5_ena": "90d50807c08ba974d577b040cd25f917",
+              "sha256": "0842168abea02f4e557717dfd34689080b9ef1468f41028e6bbefc82615fb8c3"
+            }
+          }
+        },
+        "AL2-B_Phusion_3": {
+          "run": "SRR5838506",
+          "pairs": 18041,
+          "files": {
+            "SRR5838506_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/006/SRR5838506/SRR5838506_1.fastq.gz",
+              "size_bytes": 1079886,
+              "md5_ena": "63334c26c3827b1b4b97fa0f888a4482",
+              "sha256": "cd6f7277a7aecb8e4c398bd6831e6c3131a3d3d5a0de2e2b15a0746ec887fc8c"
+            },
+            "SRR5838506_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/006/SRR5838506/SRR5838506_2.fastq.gz",
+              "size_bytes": 1762316,
+              "md5_ena": "1d6a754a7c77fba8861c4b3ba1857a5e",
+              "sha256": "b287636b15428710a5192e5362026d47114f90180ae7f58e38d614d1461d7b33"
+            }
+          }
+        },
+        "AL2-B_PreAmp_1": {
+          "run": "SRR5838505",
+          "pairs": 44854,
+          "files": {
+            "SRR5838505_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/005/SRR5838505/SRR5838505_1.fastq.gz",
+              "size_bytes": 3382554,
+              "md5_ena": "c5881e2d725caf3b66e6033335ff9d20",
+              "sha256": "58f269c823862b9d0fb2882c1d2ee45be1f3d2991fbc7015e1c8da0759779808"
+            },
+            "SRR5838505_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/005/SRR5838505/SRR5838505_2.fastq.gz",
+              "size_bytes": 4807991,
+              "md5_ena": "311763e1c1c95677fc5545fed88fd397",
+              "sha256": "b0775c2cbc3188e823f88a8396acb77158feb3bc49404f3cbca48f4aa336b374"
+            }
+          }
+        },
+        "AL2-B_PreAmp_2": {
+          "run": "SRR5838504",
+          "pairs": 41677,
+          "files": {
+            "SRR5838504_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/004/SRR5838504/SRR5838504_1.fastq.gz",
+              "size_bytes": 3004216,
+              "md5_ena": "cd295aac4ec2a6d5eb11b68d419265df",
+              "sha256": "60fa94601b611b200d084cb5a83e2d35833738999cf1be9c323297f3e23437c3"
+            },
+            "SRR5838504_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/004/SRR5838504/SRR5838504_2.fastq.gz",
+              "size_bytes": 4312480,
+              "md5_ena": "5033b11b6c73df0671488e713ca2f07e",
+              "sha256": "0c0acaa81a8ad058ce8221ccf6a2de6d4a3a257b203397531eeb9253b19e923c"
+            }
+          }
+        },
+        "AL2-B_PreAmp_3": {
+          "run": "SRR5838503",
+          "pairs": 54107,
+          "files": {
+            "SRR5838503_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/003/SRR5838503/SRR5838503_1.fastq.gz",
+              "size_bytes": 4013071,
+              "md5_ena": "6e9ca7be15567260a7c1d97657ae21d6",
+              "sha256": "07bfe921d15f4bb93ebacfba736d4f653f8b95e11fc8982649b8a35a651bcf1c"
+            },
+            "SRR5838503_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/003/SRR5838503/SRR5838503_2.fastq.gz",
+              "size_bytes": 6589974,
+              "md5_ena": "4916b31a8bf3896b2003472a2b34eab6",
+              "sha256": "2116156e3cf8c1ff090b9ec9c954d0479fc51fa875fecb87f76d5e01413d5cab"
+            }
+          }
+        },
+        "AL2-E_GoTaq_1": {
+          "run": "SRR5838512",
+          "pairs": 60582,
+          "files": {
+            "SRR5838512_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/002/SRR5838512/SRR5838512_1.fastq.gz",
+              "size_bytes": 4837811,
+              "md5_ena": "f6357ae7bd4de4c9efef5cc238234959",
+              "sha256": "7c049c423e5f0996b4d009aea228d2153398546d20b19f6ba1be857d25c0b520"
+            },
+            "SRR5838512_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/002/SRR5838512/SRR5838512_2.fastq.gz",
+              "size_bytes": 6814601,
+              "md5_ena": "c3abc179babd6f43cbd7efefb56097d4",
+              "sha256": "96d8b645ced884c08330f2cc34ae7a5555695da3c7c14c8a0289458c10cd10de"
+            }
+          }
+        },
+        "AL2-E_GoTaq_2": {
+          "run": "SRR5838511",
+          "pairs": 66638,
+          "files": {
+            "SRR5838511_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/001/SRR5838511/SRR5838511_1.fastq.gz",
+              "size_bytes": 5095093,
+              "md5_ena": "a8f28620147241f69100b502e4463fcc",
+              "sha256": "d15d61635ebcd63845528455ed4f284c0eea189c0f09739443501e304b8a609c"
+            },
+            "SRR5838511_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/001/SRR5838511/SRR5838511_2.fastq.gz",
+              "size_bytes": 7613215,
+              "md5_ena": "e80762bb9284e7108187376e264e7be3",
+              "sha256": "66298cd954d46eaee2e842a7153d0a5b307814cb39b94ae8605d7962dbd5b24d"
+            }
+          }
+        },
+        "AL2-E_GoTaq_3": {
+          "run": "SRR5838531",
+          "pairs": 62582,
+          "files": {
+            "SRR5838531_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/001/SRR5838531/SRR5838531_1.fastq.gz",
+              "size_bytes": 5184005,
+              "md5_ena": "d07a5ba40e303ca50b7f7e2b6848fe61",
+              "sha256": "7ee885d959396b58366444e5479fd0ef59609c98afeb86dd002942def9a9ff49"
+            },
+            "SRR5838531_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/001/SRR5838531/SRR5838531_2.fastq.gz",
+              "size_bytes": 7130501,
+              "md5_ena": "4a4974f1600d1bb822234dd3b21b405b",
+              "sha256": "aff19bf3da967d32e99ef226fe152dbe6dce4cf62c6c61524451864c9e252722"
+            }
+          }
+        },
+        "AL2-E_Phusion_1": {
+          "run": "SRR5838532",
+          "pairs": 40910,
+          "files": {
+            "SRR5838532_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/002/SRR5838532/SRR5838532_1.fastq.gz",
+              "size_bytes": 3290849,
+              "md5_ena": "30fc12f91ce7b6c9df0fba60ceeeadfa",
+              "sha256": "8c8176e139201ba0cc69f356e1d5d22845c99fcd0bfa800ae90592fb0f5663f5"
+            },
+            "SRR5838532_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/002/SRR5838532/SRR5838532_2.fastq.gz",
+              "size_bytes": 4600036,
+              "md5_ena": "e7bc5364fffc3ed280eb0fa78850becc",
+              "sha256": "266a2cb9e4ec42b5eb062a26317ca9908de7a8e9440e40dbf28e86f7768766dd"
+            }
+          }
+        },
+        "AL2-E_Phusion_2": {
+          "run": "SRR5838529",
+          "pairs": 44533,
+          "files": {
+            "SRR5838529_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/009/SRR5838529/SRR5838529_1.fastq.gz",
+              "size_bytes": 3401936,
+              "md5_ena": "7169f64413de2aaaf0cb0a9aa796fa51",
+              "sha256": "418134126130cff5b5ba23365b7e2e7bbb79b8763f2d2dabd0b1b0400247df68"
+            },
+            "SRR5838529_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/009/SRR5838529/SRR5838529_2.fastq.gz",
+              "size_bytes": 5094567,
+              "md5_ena": "0fe2ccf780fd9c598f7f0e06ea5a3948",
+              "sha256": "051401d50a75dd189fa953f4cc13a7f7fde0565f17ae76e536657a5563144d15"
+            }
+          }
+        },
+        "AL2-E_Phusion_3": {
+          "run": "SRR5838530",
+          "pairs": 24582,
+          "files": {
+            "SRR5838530_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/000/SRR5838530/SRR5838530_1.fastq.gz",
+              "size_bytes": 1728960,
+              "md5_ena": "c247651db3718416d99071dda5458cef",
+              "sha256": "af00b664749d31da594bff2882478fd7927e5cfc98a320166dcc12c3c549991b"
+            },
+            "SRR5838530_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/000/SRR5838530/SRR5838530_2.fastq.gz",
+              "size_bytes": 2527446,
+              "md5_ena": "12db3533d34dc5f602af78080691d201",
+              "sha256": "ba7e35595571e71877e0b9444459d595a37bf2dd5caad323a1d90991fc91ce36"
+            }
+          }
+        },
+        "AL2-E_PreAmp_1": {
+          "run": "SRR5838527",
+          "pairs": 70999,
+          "files": {
+            "SRR5838527_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/007/SRR5838527/SRR5838527_1.fastq.gz",
+              "size_bytes": 6124231,
+              "md5_ena": "2b57978212ead066881718e35c032ca8",
+              "sha256": "e99d258f8b70b35c421b20808f743499152d46af45c705f73a438484ec3aebdd"
+            },
+            "SRR5838527_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/007/SRR5838527/SRR5838527_2.fastq.gz",
+              "size_bytes": 8451398,
+              "md5_ena": "d9cb61430619da735ac1e0266d09f1cf",
+              "sha256": "853b8bcc3ae30a012b788607f06455b7d460e6347ae87d80844edb4f1bf6edb9"
+            }
+          }
+        },
+        "AL2-E_PreAmp_2": {
+          "run": "SRR5838528",
+          "pairs": 79361,
+          "files": {
+            "SRR5838528_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/008/SRR5838528/SRR5838528_1.fastq.gz",
+              "size_bytes": 6706342,
+              "md5_ena": "0d77322657701e92d9557b9e0d021588",
+              "sha256": "ed18b37ba2e20b1dadd7531da4d43d511939ddddc1db913cf86cf66ba87795d8"
+            },
+            "SRR5838528_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/008/SRR5838528/SRR5838528_2.fastq.gz",
+              "size_bytes": 9589017,
+              "md5_ena": "cd077426e79cdfd283ab170fa4fadff4",
+              "sha256": "fc910d28f80a7e3a8393183ef593023d2e961c72cf68766eea806f63f9ce448c"
+            }
+          }
+        },
+        "AL2-E_PreAmp_3": {
+          "run": "SRR5838525",
+          "pairs": 72767,
+          "files": {
+            "SRR5838525_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/005/SRR5838525/SRR5838525_1.fastq.gz",
+              "size_bytes": 6315266,
+              "md5_ena": "cdf1479ad5d5cd8b55bc9d10e5bd0416",
+              "sha256": "ae394afcb5a9f08ec472a96dae7e0bc1692167b3a56e2cba57d1b4d5745d48f8"
+            },
+            "SRR5838525_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/005/SRR5838525/SRR5838525_2.fastq.gz",
+              "size_bytes": 8707172,
+              "md5_ena": "fc4ae98371a11e6d4b7fbb850da94d61",
+              "sha256": "2eca562c8a4d1058945832d1de89c03fac6cb1b58455fa3b751f709400bf5087"
+            }
+          }
+        },
+        "AL2-Neg_GoTaq_1": {
+          "run": "SRR5838526",
+          "pairs": 17,
+          "files": {
+            "SRR5838526_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/006/SRR5838526/SRR5838526_1.fastq.gz",
+              "size_bytes": 2254,
+              "md5_ena": "416b4d5c7b6c8ad869c427d89350e47b",
+              "sha256": "3b340a5177f7f75da9e5818c65efd597c0fc3d0f2cfe2df05fca6c16d06d229c"
+            },
+            "SRR5838526_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/006/SRR5838526/SRR5838526_2.fastq.gz",
+              "size_bytes": 2808,
+              "md5_ena": "67f404eb6573c530fe0803e5c40318db",
+              "sha256": "18312bd73f22477bbb9f5b1001ac7ac463d72aa98824abb00b40728c28b80fac"
+            }
+          }
+        },
+        "AL2-Neg_Phusion_1": {
+          "run": "SRR5838523",
+          "pairs": 2274,
+          "files": {
+            "SRR5838523_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/003/SRR5838523/SRR5838523_1.fastq.gz",
+              "size_bytes": 121644,
+              "md5_ena": "cf0f9794d10243cb9701c2c14f173122",
+              "sha256": "e54bc208660b0a9ce0444b79bb669c70301b3f11953935501eea8f8db765a3ec"
+            },
+            "SRR5838523_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/003/SRR5838523/SRR5838523_2.fastq.gz",
+              "size_bytes": 165204,
+              "md5_ena": "f676b62e3057175db3e61248e6fcd631",
+              "sha256": "41ce15d5f61785ef86f8d24cd43f7668dd04e331670da20e63f2840a770188df"
+            }
+          }
+        },
+        "AL2-Neg_PreAmp_1": {
+          "run": "SRR5838524",
+          "pairs": 167,
+          "files": {
+            "SRR5838524_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/004/SRR5838524/SRR5838524_1.fastq.gz",
+              "size_bytes": 4407,
+              "md5_ena": "1e31c3a1406fadb3230c3cd38082a64a",
+              "sha256": "94d596ff0beb821d6712d80959f112dc518fcb6da1bbd7d1e42b1e480552f6e6"
+            },
+            "SRR5838524_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR583/004/SRR5838524/SRR5838524_2.fastq.gz",
+              "size_bytes": 7812,
+              "md5_ena": "9fddeb022da41998db4e1e26c01beec3",
+              "sha256": "3493e4a4d4899be5c938fc83b9577b8c92e3c9bed95f91af2e9d7736c0f08339"
+            }
+          }
+        }
+      }
+    },
+    "reads-algae": {
+      "what": "18S amplicons of seven mixtures of plasmids with the genes of 12 algae, MiSeq 2 x 250: V4 (TAReuk454FWD1/V4r) and V8-V9 (V8f/1510r); MC1: freshwater ones alone, MC4: even, MC7: marine ones alone; three libraries of each",
+      "source": "ENA, study PRJNA314977",
+      "paper": "Bradley et al. 2016, Applied and Environmental Microbiology 82(19), doi:10.1128/AEM.01630-16, PMC5038042",
+      "known_sequences": "GenBank KU900218-KU900229; all twelve are in PR2 5.1.1",
+      "samples": {
+        "V4_MC11": {
+          "run": "SRR3231890",
+          "pairs": 57496,
+          "files": {
+            "SRR3231890_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231890/SRR3231890_1.fastq.gz",
+              "size_bytes": 7704748,
+              "md5_ena": "05f55379f238152b0854ae094fd549d7",
+              "sha256": "a4512b892217c66a9d27b754ae866130ecff97fb0c4a712c335f4f105470930d"
+            },
+            "SRR3231890_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231890/SRR3231890_2.fastq.gz",
+              "size_bytes": 8295421,
+              "md5_ena": "9531e2108f52a4e1a0f300b5fb167eb9",
+              "sha256": "135face48651957a36baab1dc6548d043c3d3b03cc45606aeb9e655e46f8d208"
+            }
+          }
+        },
+        "V4_MC12": {
+          "run": "SRR3231891",
+          "pairs": 64449,
+          "files": {
+            "SRR3231891_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231891/SRR3231891_1.fastq.gz",
+              "size_bytes": 8617898,
+              "md5_ena": "ce2216c7dcd8d5fa2c7613c9ab30a7cf",
+              "sha256": "e181eba936f756da76e63dfe2cf64e9eb9f9f467e32ae3ff91cd00ee92616873"
+            },
+            "SRR3231891_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231891/SRR3231891_2.fastq.gz",
+              "size_bytes": 9398516,
+              "md5_ena": "68571d1f78c60d8547e51a6823d9cb17",
+              "sha256": "f9270666d0744f5a930d2e9afaa26562d0ecb91c3774d2b498ad5f30b81a2f54"
+            }
+          }
+        },
+        "V4_MC13": {
+          "run": "SRR3231892",
+          "pairs": 57548,
+          "files": {
+            "SRR3231892_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231892/SRR3231892_1.fastq.gz",
+              "size_bytes": 7665329,
+              "md5_ena": "a00d0853469043acb5caf264d5be190e",
+              "sha256": "3cc7c9c7f8df8652d50ee094a4c869a35118d29930e4e0c031058efac2be6ee2"
+            },
+            "SRR3231892_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231892/SRR3231892_2.fastq.gz",
+              "size_bytes": 8305779,
+              "md5_ena": "0435e3ab0f7a1b7e7865169087f96833",
+              "sha256": "0de4d0dc0209dccfc6c6c2fc7d220579515fda10e1e70429703184351e462bbe"
+            }
+          }
+        },
+        "V4_MC21": {
+          "run": "SRR3231893",
+          "pairs": 52171,
+          "files": {
+            "SRR3231893_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231893/SRR3231893_1.fastq.gz",
+              "size_bytes": 6972390,
+              "md5_ena": "8a1c2aa7098312015bbcd8722de4ff93",
+              "sha256": "50ff3de6864c99656f325ff4459e78a49ba0307e375a718b1c36d07dc009f399"
+            },
+            "SRR3231893_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231893/SRR3231893_2.fastq.gz",
+              "size_bytes": 7582012,
+              "md5_ena": "1c9a049bb32d975f7a6fad3c43f707cd",
+              "sha256": "0d8215af2d3b145b640ea3f260619a7c43397f0cfa425d1f25d2351ccca9e1bb"
+            }
+          }
+        },
+        "V4_MC22": {
+          "run": "SRR3231894",
+          "pairs": 39907,
+          "files": {
+            "SRR3231894_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/004/SRR3231894/SRR3231894_1.fastq.gz",
+              "size_bytes": 5356647,
+              "md5_ena": "a75150ec7c0a4fa48c0bc7ec42f2ed89",
+              "sha256": "41843f91853ab6716c6e3f9da7ce2da89aa7217decfc2070a6548d85891163f1"
+            },
+            "SRR3231894_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/004/SRR3231894/SRR3231894_2.fastq.gz",
+              "size_bytes": 5844143,
+              "md5_ena": "0b3b16f5f1002d10084ed3941918e335",
+              "sha256": "f20d2b7c2e2d94c000efbd0b989101aa059feb5673c323d147cd39cb757f1634"
+            }
+          }
+        },
+        "V4_MC23": {
+          "run": "SRR3231895",
+          "pairs": 44343,
+          "files": {
+            "SRR3231895_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231895/SRR3231895_1.fastq.gz",
+              "size_bytes": 5952448,
+              "md5_ena": "bf37ffafe41730c66f3d0577b9776943",
+              "sha256": "86e8df2d60378b6bbef33c73279c2811d99d24429baa56668d6183615912b6fa"
+            },
+            "SRR3231895_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231895/SRR3231895_2.fastq.gz",
+              "size_bytes": 6710501,
+              "md5_ena": "afb9919cfdf8395ce7edc3f23b46ef0d",
+              "sha256": "da00d7b3e8a42fa85ab5fc60d7d187e18dcfbd21c6c97651aab9396cb2c0f160"
+            }
+          }
+        },
+        "V4_MC31": {
+          "run": "SRR3231896",
+          "pairs": 29612,
+          "files": {
+            "SRR3231896_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231896/SRR3231896_1.fastq.gz",
+              "size_bytes": 4072961,
+              "md5_ena": "f73f771bdeac21509acfba137d1f20ef",
+              "sha256": "68a59c8e4bcdc506245257f9fcb614599dbffe8bdf9ac7de999543d4b4525ef2"
+            },
+            "SRR3231896_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231896/SRR3231896_2.fastq.gz",
+              "size_bytes": 4315773,
+              "md5_ena": "fb99476e89d81811db52256e85381659",
+              "sha256": "64e06a320c85c6473e1a80a8cb8d16faf5540eeb4f239658075eecf28cf3e99c"
+            }
+          }
+        },
+        "V4_MC32": {
+          "run": "SRR3231897",
+          "pairs": 35770,
+          "files": {
+            "SRR3231897_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231897/SRR3231897_1.fastq.gz",
+              "size_bytes": 4912174,
+              "md5_ena": "8a2a1204fb44ab176036d4fdb38bcb87",
+              "sha256": "8a1e6e78b8bbc89b3bb1e08c9d169de581cf0af0a564ab0514f14a022d523288"
+            },
+            "SRR3231897_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231897/SRR3231897_2.fastq.gz",
+              "size_bytes": 5290558,
+              "md5_ena": "04aa4c00c43648bdea0ff63d06ed31a8",
+              "sha256": "f1a0404533ae756b2241ff7d271774cd85fa48f79615bba81332cafad3cc6a92"
+            }
+          }
+        },
+        "V4_MC33": {
+          "run": "SRR3231899",
+          "pairs": 43097,
+          "files": {
+            "SRR3231899_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/009/SRR3231899/SRR3231899_1.fastq.gz",
+              "size_bytes": 5894021,
+              "md5_ena": "06388150239d1c672ab8842fc98052db",
+              "sha256": "fbcb42a49069240373d125f0186dcd54f1f7233bde10b98643dad2564cbddbab"
+            },
+            "SRR3231899_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/009/SRR3231899/SRR3231899_2.fastq.gz",
+              "size_bytes": 6351734,
+              "md5_ena": "17e5e6c807fff9cec311180a7019a377",
+              "sha256": "36701438d5b1beac7bd8257ffd16b04e5241969d80bfd8bdf98dd2fb53ca8fa2"
+            }
+          }
+        },
+        "V4_MC41": {
+          "run": "SRR3231900",
+          "pairs": 39248,
+          "files": {
+            "SRR3231900_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231900/SRR3231900_1.fastq.gz",
+              "size_bytes": 5622174,
+              "md5_ena": "63d37031402a9053185ff587f8f5d920",
+              "sha256": "fa6f7c0d0b6cda46eae4345a4beb62805ac81b5ee1e90435975b5948a3e90758"
+            },
+            "SRR3231900_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231900/SRR3231900_2.fastq.gz",
+              "size_bytes": 5772135,
+              "md5_ena": "b6305b18c05fb82aa5e448c9484a88d1",
+              "sha256": "00e6c074111717fd37701e0b3a576a526bd9cd991253ce39ad2427bed09f68ca"
+            }
+          }
+        },
+        "V4_MC42": {
+          "run": "SRR3231901",
+          "pairs": 54984,
+          "files": {
+            "SRR3231901_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231901/SRR3231901_1.fastq.gz",
+              "size_bytes": 8080464,
+              "md5_ena": "d78d33d94f85106f38bcd69f389e18ca",
+              "sha256": "0a4528f9495deae2377bf198ce9e3914104f02ec07abaecc4d3b616b664d6212"
+            },
+            "SRR3231901_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231901/SRR3231901_2.fastq.gz",
+              "size_bytes": 8524271,
+              "md5_ena": "104983122661d38affc7a0168ccb5e2c",
+              "sha256": "f995532693b5b3a17da78892eea84d0ac571f224c0b2fb9ee581a9c5f461cb67"
+            }
+          }
+        },
+        "V4_MC43": {
+          "run": "SRR3231902",
+          "pairs": 43856,
+          "files": {
+            "SRR3231902_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231902/SRR3231902_1.fastq.gz",
+              "size_bytes": 6304596,
+              "md5_ena": "d33c3eb96e3433e297032c2bb1a42bc6",
+              "sha256": "824fa504099c54051c1ffae0a6653feade2e476b46896fff3e90f0e1e95d6aa5"
+            },
+            "SRR3231902_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231902/SRR3231902_2.fastq.gz",
+              "size_bytes": 6567375,
+              "md5_ena": "5421609f91b33f40ca71afc030142f3b",
+              "sha256": "8e45cf130601ab6cf8306ec45c407d1d170046ff72958466a5b8482bbf861aa1"
+            }
+          }
+        },
+        "V4_MC51": {
+          "run": "SRR3231903",
+          "pairs": 46972,
+          "files": {
+            "SRR3231903_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231903/SRR3231903_1.fastq.gz",
+              "size_bytes": 6997889,
+              "md5_ena": "6a1f1b74d3cf33aab984ad61e208c807",
+              "sha256": "e4a4889cb375b4972fab066c94bdd87f07af808ad5143e9d8f77bc44978e0464"
+            },
+            "SRR3231903_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231903/SRR3231903_2.fastq.gz",
+              "size_bytes": 5883651,
+              "md5_ena": "63b2acfa17ce63ce864aadbb1af2708b",
+              "sha256": "5019e251c260f621cb3b38677001f47a7982cb39b2b877c28f6348f6ef285af2"
+            }
+          }
+        },
+        "V4_MC52": {
+          "run": "SRR3231904",
+          "pairs": 48534,
+          "files": {
+            "SRR3231904_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/004/SRR3231904/SRR3231904_1.fastq.gz",
+              "size_bytes": 7212319,
+              "md5_ena": "90e6dc6bd2ea31cbd3158a4461918593",
+              "sha256": "0516baf7c5009648987ad5f803c76e7a132bc7198b29efb9c19de11e61fe9a05"
+            },
+            "SRR3231904_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/004/SRR3231904/SRR3231904_2.fastq.gz",
+              "size_bytes": 6161573,
+              "md5_ena": "e2860466937a56c9518215c5e7ead667",
+              "sha256": "93f9b76bfd2a9749f2f784278ead42b668e68a5fdacf16274e8f692c42cecfac"
+            }
+          }
+        },
+        "V4_MC53": {
+          "run": "SRR3231905",
+          "pairs": 48663,
+          "files": {
+            "SRR3231905_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231905/SRR3231905_1.fastq.gz",
+              "size_bytes": 7238320,
+              "md5_ena": "22e1f77b5289598161570ffa9febe21d",
+              "sha256": "6abbbb3e25b697f7d5314fd2ab6bc85605a4182d4571dc281e9824d5cac4cad7"
+            },
+            "SRR3231905_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231905/SRR3231905_2.fastq.gz",
+              "size_bytes": 6086368,
+              "md5_ena": "fca5b7f07191985b840518f9b6e79212",
+              "sha256": "fd2709d8e8b0c936a065fed9d63b4d0b8d5549731c77dab22a8c016652b80abd"
+            }
+          }
+        },
+        "V4_MC61": {
+          "run": "SRR3231906",
+          "pairs": 44740,
+          "files": {
+            "SRR3231906_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231906/SRR3231906_1.fastq.gz",
+              "size_bytes": 6552822,
+              "md5_ena": "7f98b27454cf1ecc3a41d97f22d3139b",
+              "sha256": "c6f63a0bd0c6612f810ead1064f51227c438734400ce77c59b535453ac92d102"
+            },
+            "SRR3231906_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231906/SRR3231906_2.fastq.gz",
+              "size_bytes": 5534597,
+              "md5_ena": "bb003ce40c22fa6076fb08a5806bc069",
+              "sha256": "1bd08cc223762d325899f1dbcfceb21fd5d6cf7b3712d860471db2c70726052f"
+            }
+          }
+        },
+        "V4_MC62": {
+          "run": "SRR3231907",
+          "pairs": 48348,
+          "files": {
+            "SRR3231907_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231907/SRR3231907_1.fastq.gz",
+              "size_bytes": 7133959,
+              "md5_ena": "a20c51279fa89a7b740e84ee015d41c3",
+              "sha256": "682fcc0b943303fd359f121f1c133a0043cc0dd2d24fbc3deade8953fa128edc"
+            },
+            "SRR3231907_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231907/SRR3231907_2.fastq.gz",
+              "size_bytes": 6084604,
+              "md5_ena": "39916ad90c4925e7e4fbb528f74f57f5",
+              "sha256": "c656818b85501edb145e2310484aa60a75f8ab27f411383b3b569be69bd3162e"
+            }
+          }
+        },
+        "V4_MC63": {
+          "run": "SRR3231908",
+          "pairs": 54799,
+          "files": {
+            "SRR3231908_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231908/SRR3231908_1.fastq.gz",
+              "size_bytes": 8131938,
+              "md5_ena": "fb62a88607b22e8c1da2355d85b89499",
+              "sha256": "802408a1cf93f40252e63d5ffbd2e27683790af0d23dbbc3d6bbb33865974c83"
+            },
+            "SRR3231908_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231908/SRR3231908_2.fastq.gz",
+              "size_bytes": 7055780,
+              "md5_ena": "58130c2cd5d46a63130fb9f0e0707f80",
+              "sha256": "53867e05675794799a7306a86b8070c3159fdeeb9474f7a307d1b86f620d1353"
+            }
+          }
+        },
+        "V4_MC71": {
+          "run": "SRR3231910",
+          "pairs": 24764,
+          "files": {
+            "SRR3231910_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231910/SRR3231910_1.fastq.gz",
+              "size_bytes": 3662248,
+              "md5_ena": "f675dd49715b9ddfa596cb68a0b4feb6",
+              "sha256": "36d3ecbe004f7ad8aa2cfbcc5254e6f4ce885b011574f9cad524c0dedafe2973"
+            },
+            "SRR3231910_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231910/SRR3231910_2.fastq.gz",
+              "size_bytes": 3070096,
+              "md5_ena": "0b4d3fd920b1e65fc2955e8d1cc4f868",
+              "sha256": "2f5864cd19052f9958fd2c223db65bf91b0f33dac6bc039546ee7cc11440c8c3"
+            }
+          }
+        },
+        "V4_MC72": {
+          "run": "SRR3231911",
+          "pairs": 33670,
+          "files": {
+            "SRR3231911_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231911/SRR3231911_1.fastq.gz",
+              "size_bytes": 4952492,
+              "md5_ena": "e53855f76b737d358a9a16b8c891178b",
+              "sha256": "b455a155776941d09d0e4f503d8434db5e386968e16c6ee8d8624d26ec1f69ae"
+            },
+            "SRR3231911_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231911/SRR3231911_2.fastq.gz",
+              "size_bytes": 4240656,
+              "md5_ena": "8ad03fd83fa87e62d6e3525ebf0f4180",
+              "sha256": "f6cb2d44e5240b28cac4113341bfdb2e6480b9843fcca63e3fa31a4d3cdacb78"
+            }
+          }
+        },
+        "V4_MC73": {
+          "run": "SRR3231912",
+          "pairs": 40593,
+          "files": {
+            "SRR3231912_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231912/SRR3231912_1.fastq.gz",
+              "size_bytes": 5954762,
+              "md5_ena": "23480cfe9c4c624e600089a24d7ea67b",
+              "sha256": "31ffa19e27d63605350906444d89bc3159acdc7d4eba29e6515bc92aeb11ae28"
+            },
+            "SRR3231912_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231912/SRR3231912_2.fastq.gz",
+              "size_bytes": 5097039,
+              "md5_ena": "49d6c616296442ed510b4cdc874ba324",
+              "sha256": "1d1d455899e635fa98fb236f7fd9ba44f92352cf3f987614ad5dfb068e2d528b"
+            }
+          }
+        },
+        "V8V9_MC11": {
+          "run": "SRR3231815",
+          "pairs": 22143,
+          "files": {
+            "SRR3231815_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231815/SRR3231815_1.fastq.gz",
+              "size_bytes": 2250421,
+              "md5_ena": "e6fb7727a6955eff0b547e92daaa972b",
+              "sha256": "ea95a8a166646fd6d861be40326dc763ddbf9f318db257bae85712441f1bcb34"
+            },
+            "SRR3231815_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231815/SRR3231815_2.fastq.gz",
+              "size_bytes": 4120675,
+              "md5_ena": "da78ddeeb107531d104f5bc8b4ff577b",
+              "sha256": "3b924fe98270f9d6852f3436922b88cc07174fed00b80b1362b7109895fa05b9"
+            }
+          }
+        },
+        "V8V9_MC12": {
+          "run": "SRR3231816",
+          "pairs": 38765,
+          "files": {
+            "SRR3231816_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231816/SRR3231816_1.fastq.gz",
+              "size_bytes": 4125307,
+              "md5_ena": "c61598ff1c7fc039fe3c549deadfdf29",
+              "sha256": "840b61d2a3316208499bd1521bd99e7e876752969967705a7f18fc6c2f5fc05f"
+            },
+            "SRR3231816_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231816/SRR3231816_2.fastq.gz",
+              "size_bytes": 6363697,
+              "md5_ena": "897f8f318da3dba91fb35a739a1d95f5",
+              "sha256": "56a7aec29dec400038655704a54beeff97b09b8488716e4a2fac2b5eeb086c29"
+            }
+          }
+        },
+        "V8V9_MC13": {
+          "run": "SRR3231817",
+          "pairs": 38098,
+          "files": {
+            "SRR3231817_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231817/SRR3231817_1.fastq.gz",
+              "size_bytes": 4044009,
+              "md5_ena": "a96b6e222307c83900c86c188a7b105c",
+              "sha256": "fe479a270ad765b0a90b54e1f1bac26e20ed9ae8176915082a143755c801974b"
+            },
+            "SRR3231817_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231817/SRR3231817_2.fastq.gz",
+              "size_bytes": 6349160,
+              "md5_ena": "fb54473920cdd7f141b4a1e353d03fd2",
+              "sha256": "ea566f743f72387f7f05f19f0b02c056057f142f519d7463abd1d8cf98eae24c"
+            }
+          }
+        },
+        "V8V9_MC21": {
+          "run": "SRR3231818",
+          "pairs": 22320,
+          "files": {
+            "SRR3231818_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231818/SRR3231818_1.fastq.gz",
+              "size_bytes": 2380187,
+              "md5_ena": "7f653071194b59ca11f6aab5b22241f4",
+              "sha256": "a08a11a0e37fd6cb27f1d900a877a1858c6b92c10903d4b770bb3d0bb532c20f"
+            },
+            "SRR3231818_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231818/SRR3231818_2.fastq.gz",
+              "size_bytes": 3783203,
+              "md5_ena": "378d0a554d5ddc720234aca954c16c12",
+              "sha256": "db235131ec11c9dbbb6b04aa2bb0ecf694306b8408f9787cbfe02631edf703a8"
+            }
+          }
+        },
+        "V8V9_MC22": {
+          "run": "SRR3231819",
+          "pairs": 26293,
+          "files": {
+            "SRR3231819_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/009/SRR3231819/SRR3231819_1.fastq.gz",
+              "size_bytes": 2777261,
+              "md5_ena": "41bd95f0c18fe3621dfc5202018f7193",
+              "sha256": "ad15d2ede991f962f3922004573aa9952b6a7d71b2642248aa352452b9b25b68"
+            },
+            "SRR3231819_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/009/SRR3231819/SRR3231819_2.fastq.gz",
+              "size_bytes": 4296915,
+              "md5_ena": "eb2d4608232267cb9f5ded15aa528484",
+              "sha256": "235c4d0e90dc4202ca14c98f904fc6d0acabcc95e2314e96cef7af34193828e0"
+            }
+          }
+        },
+        "V8V9_MC23": {
+          "run": "SRR3231820",
+          "pairs": 44486,
+          "files": {
+            "SRR3231820_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231820/SRR3231820_1.fastq.gz",
+              "size_bytes": 4759287,
+              "md5_ena": "fcdcaf4083266ffabb9197b6325437ed",
+              "sha256": "eaec815ebe904eba7d6541aa0cc66a39109a53e6cb8ade96f6324a377eb126fd"
+            },
+            "SRR3231820_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231820/SRR3231820_2.fastq.gz",
+              "size_bytes": 7412768,
+              "md5_ena": "6458627937ba5196cd03447a7cd1fcfd",
+              "sha256": "3d65bc2a3c47ba64b113a3fb796e61fa2878bf737d7742456a3ee2823805fd4d"
+            }
+          }
+        },
+        "V8V9_MC31": {
+          "run": "SRR3231821",
+          "pairs": 21776,
+          "files": {
+            "SRR3231821_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231821/SRR3231821_1.fastq.gz",
+              "size_bytes": 2325122,
+              "md5_ena": "dab2c05d0cd44beacc2033a00983072b",
+              "sha256": "26c88bd9324c9d26f196be782f821836498cc1624939e33da2cc299110230931"
+            },
+            "SRR3231821_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231821/SRR3231821_2.fastq.gz",
+              "size_bytes": 3675371,
+              "md5_ena": "efd1e4a4726d8ed77095a7b6ab4713fd",
+              "sha256": "5ec0f7a9ac565b87475d6772bfce3b954566a11384af0cdd250634d16b0b648a"
+            }
+          }
+        },
+        "V8V9_MC32": {
+          "run": "SRR3231823",
+          "pairs": 39482,
+          "files": {
+            "SRR3231823_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231823/SRR3231823_1.fastq.gz",
+              "size_bytes": 4219058,
+              "md5_ena": "1d2203d405223394b1f388ca9892d585",
+              "sha256": "b30067ad28ae87d7e624ac98f1aafd4cd3f5c907ba1f0e3f9a0933025f866ef7"
+            },
+            "SRR3231823_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231823/SRR3231823_2.fastq.gz",
+              "size_bytes": 6576952,
+              "md5_ena": "f6bac98c69d40e1e7b2d94de09eeb0ae",
+              "sha256": "6fc6d3069595f5054e289bb9e5c47446ada813e5e5663b996882a37bc7959d17"
+            }
+          }
+        },
+        "V8V9_MC33": {
+          "run": "SRR3231824",
+          "pairs": 21801,
+          "files": {
+            "SRR3231824_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/004/SRR3231824/SRR3231824_1.fastq.gz",
+              "size_bytes": 2337580,
+              "md5_ena": "383b229a1ff027e99707cc001736392e",
+              "sha256": "447fcef6010fb617446ab7dfc5fdd6a31993169b26208c8998ddbfeec89a3b34"
+            },
+            "SRR3231824_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/004/SRR3231824/SRR3231824_2.fastq.gz",
+              "size_bytes": 3633826,
+              "md5_ena": "873bbe53224f2cc4273d842de60c9e6f",
+              "sha256": "a0e627814de664d9412dff3a62d02fc9851ad61735f7a479a724d0c7a8d93a5a"
+            }
+          }
+        },
+        "V8V9_MC41": {
+          "run": "SRR3231826",
+          "pairs": 43658,
+          "files": {
+            "SRR3231826_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231826/SRR3231826_1.fastq.gz",
+              "size_bytes": 4739329,
+              "md5_ena": "5ffdd1c97fcdf0a28c71060d5c3f8d7a",
+              "sha256": "b38cf0cc803b9b88bffece8cf9da2f385500d7548d366bb5c097891e5c27cac2"
+            },
+            "SRR3231826_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231826/SRR3231826_2.fastq.gz",
+              "size_bytes": 7625504,
+              "md5_ena": "0c4eb8e818718fea9991f22ec9e1c885",
+              "sha256": "52527f3865d25cc65900a0b38cca7ac1654e06f40406ff95260b469179dc4690"
+            }
+          }
+        },
+        "V8V9_MC42": {
+          "run": "SRR3231837",
+          "pairs": 45826,
+          "files": {
+            "SRR3231837_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231837/SRR3231837_1.fastq.gz",
+              "size_bytes": 5014974,
+              "md5_ena": "3b66f430c124c812fe288ad34514a472",
+              "sha256": "0db2cd393097380d15c6f1fd47d850eb2088b47a0c8602651334a707e0913d20"
+            },
+            "SRR3231837_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231837/SRR3231837_2.fastq.gz",
+              "size_bytes": 7745321,
+              "md5_ena": "3828b4bb3ab6bfa33773289010ae9e5c",
+              "sha256": "b120ca588c84bcbe30f8899de85f815f6fd835c0010fcaaaa96b1aaffc378512"
+            }
+          }
+        },
+        "V8V9_MC43": {
+          "run": "SRR3231838",
+          "pairs": 40135,
+          "files": {
+            "SRR3231838_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231838/SRR3231838_1.fastq.gz",
+              "size_bytes": 4379512,
+              "md5_ena": "b1d1baba7886bca49e4482151b30f719",
+              "sha256": "4dd1b53a641ae0b8894ba1f1ccd333844ce8beb4887823315cfe0615e7a88c01"
+            },
+            "SRR3231838_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231838/SRR3231838_2.fastq.gz",
+              "size_bytes": 6832649,
+              "md5_ena": "c4f835f62d002099410fbc992c59301b",
+              "sha256": "bb5a1e05f52da1d6da808b3b244d5e3abdadbb4eae01056fd746592d45956593"
+            }
+          }
+        },
+        "V8V9_MC51": {
+          "run": "SRR3231839",
+          "pairs": 41891,
+          "files": {
+            "SRR3231839_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/009/SRR3231839/SRR3231839_1.fastq.gz",
+              "size_bytes": 4335643,
+              "md5_ena": "d650ce90eaa05651950b76d063f0b31a",
+              "sha256": "06b21d97d189d7df5090a09fbb27b6e9f183d4d8619b9af247573c9567a83172"
+            },
+            "SRR3231839_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/009/SRR3231839/SRR3231839_2.fastq.gz",
+              "size_bytes": 7732959,
+              "md5_ena": "79b3b08af100a7bfe4a7377efef9550e",
+              "sha256": "933199f6143e4149a32153fedbb24d31de13459864339033f47b1957a00c05b8"
+            }
+          }
+        },
+        "V8V9_MC52": {
+          "run": "SRR3231840",
+          "pairs": 53737,
+          "files": {
+            "SRR3231840_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231840/SRR3231840_1.fastq.gz",
+              "size_bytes": 5855024,
+              "md5_ena": "10f9434b7a3eb9e3a4f4ee0291cb11da",
+              "sha256": "5272feabfd666fcf5f7746bb04821ca32ad297f735069732634f6e2c7858fa1b"
+            },
+            "SRR3231840_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/000/SRR3231840/SRR3231840_2.fastq.gz",
+              "size_bytes": 8729410,
+              "md5_ena": "6dee5795b10d0600e0e4c16704f9fd01",
+              "sha256": "7b260a0a7fd0450705026f48f686365e0de41196ee8379815b3d5007ed3ac3e9"
+            }
+          }
+        },
+        "V8V9_MC53": {
+          "run": "SRR3231841",
+          "pairs": 37772,
+          "files": {
+            "SRR3231841_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231841/SRR3231841_1.fastq.gz",
+              "size_bytes": 4114928,
+              "md5_ena": "006cee97c6338de9935fb6262c046f24",
+              "sha256": "3a01a7b268405966050f23c40c99bc6bf0d5d06003e47a0860f79a69f0f4ba44"
+            },
+            "SRR3231841_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/001/SRR3231841/SRR3231841_2.fastq.gz",
+              "size_bytes": 6220274,
+              "md5_ena": "e2c6212796fbdbff3913049df5af9c0a",
+              "sha256": "09dcf2be63c66a7941923608eabe1ada9d34df50d0c99242bb20144c02c5f46d"
+            }
+          }
+        },
+        "V8V9_MC61": {
+          "run": "SRR3231842",
+          "pairs": 38478,
+          "files": {
+            "SRR3231842_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231842/SRR3231842_1.fastq.gz",
+              "size_bytes": 4139644,
+              "md5_ena": "548a4910273d7105e055ab7f7b2479df",
+              "sha256": "e3891938e9378965c13d4ce2061256e6ab36f5a3bcb2a8a6fad96797e94ee6ce"
+            },
+            "SRR3231842_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/002/SRR3231842/SRR3231842_2.fastq.gz",
+              "size_bytes": 6395505,
+              "md5_ena": "ff6593ca9853e5104db96d22ab24ff7c",
+              "sha256": "591f01884cf1f41f7012c17083971ec5dede0efd95345e35c9af3c3fb8adbd2e"
+            }
+          }
+        },
+        "V8V9_MC62": {
+          "run": "SRR3231843",
+          "pairs": 29682,
+          "files": {
+            "SRR3231843_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231843/SRR3231843_1.fastq.gz",
+              "size_bytes": 3181200,
+              "md5_ena": "dbdc0437d0ce63eeb6e7cd54023cae04",
+              "sha256": "60753baffcc94cbb1fa057219030b0cbf0e5e40d9095e1aeee127574106bffb7"
+            },
+            "SRR3231843_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/003/SRR3231843/SRR3231843_2.fastq.gz",
+              "size_bytes": 4782937,
+              "md5_ena": "79e6d8101bfb61a95909a7f0f244064d",
+              "sha256": "49d0627f566b150da573a5f715d0faa462c76be6c20025b05b7e8d4a75c59542"
+            }
+          }
+        },
+        "V8V9_MC63": {
+          "run": "SRR3231845",
+          "pairs": 54455,
+          "files": {
+            "SRR3231845_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231845/SRR3231845_1.fastq.gz",
+              "size_bytes": 5903046,
+              "md5_ena": "a45e9e5dfd55b12658314588a407fd12",
+              "sha256": "a03c5452b40a27e8f963db064493c03dd06580f66b14b939023ea34ad64c17ff"
+            },
+            "SRR3231845_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/005/SRR3231845/SRR3231845_2.fastq.gz",
+              "size_bytes": 8929163,
+              "md5_ena": "b440480af923ed628437b9ede54dff89",
+              "sha256": "dc5ed67834657a258b7dc092028b4f1b2ce4c1d1829bedae674ed8a1d526cb04"
+            }
+          }
+        },
+        "V8V9_MC71": {
+          "run": "SRR3231846",
+          "pairs": 26250,
+          "files": {
+            "SRR3231846_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231846/SRR3231846_1.fastq.gz",
+              "size_bytes": 2829450,
+              "md5_ena": "eda04ad9b69f74e4273a318e6fea4e1d",
+              "sha256": "920d532f07af492603024a4033641918f964e7c6e710fd01950a4b632b0258d8"
+            },
+            "SRR3231846_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/006/SRR3231846/SRR3231846_2.fastq.gz",
+              "size_bytes": 4373534,
+              "md5_ena": "4fb4eafa5ac29a6276ee343fc4f3a4b0",
+              "sha256": "fbcbf8f3cdabdaee66b293a6a40886785734d4d683968ff6b412fb2e274ed2b8"
+            }
+          }
+        },
+        "V8V9_MC72": {
+          "run": "SRR3231847",
+          "pairs": 35270,
+          "files": {
+            "SRR3231847_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231847/SRR3231847_1.fastq.gz",
+              "size_bytes": 3784514,
+              "md5_ena": "7dc1465ee6dfceeb31eb02dd21854e74",
+              "sha256": "175da8abbfe875224f12015f7bff7540cc2e75740521cd60407157273c112212"
+            },
+            "SRR3231847_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/007/SRR3231847/SRR3231847_2.fastq.gz",
+              "size_bytes": 5817645,
+              "md5_ena": "683f6a77d615c83ea23ea8b3fdfc5827",
+              "sha256": "027691aea9933f3209abef2341961026388944b043faf871f4014168e9cf16ed"
+            }
+          }
+        },
+        "V8V9_MC73": {
+          "run": "SRR3231848",
+          "pairs": 34301,
+          "files": {
+            "SRR3231848_1.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231848/SRR3231848_1.fastq.gz",
+              "size_bytes": 3690532,
+              "md5_ena": "65ad36add79cf020560e813e7e410252",
+              "sha256": "887f086d1a2af989e7ece850df1cb812273bad3195c990175937ca85ec6239b9"
+            },
+            "SRR3231848_2.fastq.gz": {
+              "url": "https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR323/008/SRR3231848/SRR3231848_2.fastq.gz",
+              "size_bytes": 5622483,
+              "md5_ena": "afc399ec4819978585e351e713d2d478",
+              "sha256": "c08ff3abd72a185d1c0dcf931e55205d15cea45022feb98813be6c00a44c02e0"
+            }
+          }
+        }
+      }
+    },
+    "unite-2026-11-20": {
+      "what": "UNITE's release for UTAX and SINTAX of 20.11.2026: of all eukaryotes, 287,095 sequences, and of the fungi alone, 185,347",
+      "source": "UNITE, https://unite.ut.ee",
+      "licence": "CC BY 4.0",
+      "files": {
+        "utax_reference_dataset_all_20.11.2026.fasta.gz": {
+          "url": "https://s3.hpc.ut.ee/plutof-public/original/d99b5bc1-4d32-4351-8dc8-5cd898080620.gz",
+          "size_bytes": 38797167,
+          "md5": "8c0725e4199ff8b9d3233f8b0c0b6c57",
+          "sha256": "d5842be1af0881ec963ef1fb38323266d7bcc2c2a355fca414245c06e44f7d93",
+          "doi": "10.15156/BIO/3671846"
+        },
+        "utax_reference_dataset_20.11.2026.fasta.gz": {
+          "url": "https://s3.hpc.ut.ee/plutof-public/original/103f99d6-7744-45c9-ab1f-e4b97378ea2e.gz",
+          "size_bytes": 23120129,
+          "md5": "5f9d47a8883cbfe4feb1f539c4c0c095",
+          "sha256": "447c5ebea040ebca1e95c62b426222c51e995c0447c8c716399d997c1c602b27",
+          "doi": "10.15156/BIO/3671845"
+        }
+      }
+    },
+    "pr2-5.1.1": {
+      "what": "PR2 5.1.1: 240,201 sequences with the names of nine ranks, and the file for UTAX, in which two ranks are one (MetaGenus refuses it)",
+      "source": "https://github.com/pr2database/pr2database",
+      "licence": "MIT",
+      "files": {
+        "pr2_version_5.1.1_SSU_taxo_long.fasta.gz": {
+          "url": "https://github.com/pr2database/pr2database/releases/download/v5.1.1/pr2_version_5.1.1_SSU_taxo_long.fasta.gz",
+          "size_bytes": 59640632,
+          "md5": "f503555094e1633ac02fc95a6f96a3a5",
+          "sha256": "b9cef85537b49bf54d1033ad38a6cce1875123fb9f7c7c8f442aadccd2bbb8f5"
+        },
+        "pr2_version_5.1.1_SSU_UTAX.fasta.gz": {
+          "url": "https://github.com/pr2database/pr2database/releases/download/v5.1.1/pr2_version_5.1.1_SSU_UTAX.fasta.gz",
+          "size_bytes": 58440002,
+          "md5": "b9425fe06b3ea95b4abd2422375f86c5",
+          "sha256": "eaf1d35fc03ca83c65018203803a385f0a6297dffc625db5a56f888ec2ee3872"
         }
       }
     }

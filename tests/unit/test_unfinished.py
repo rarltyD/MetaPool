@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.core.winpaths import io_path
 from metapool.platform import unfinished
 from metapool.platform.unfinished import claimed, claims_of, sweep

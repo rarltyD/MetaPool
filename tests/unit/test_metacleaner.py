@@ -12,6 +12,7 @@ import textwrap
 import unittest
 from unittest import mock
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.cleaner import clean, host
 from metapool.cleaner.reads import raw_records
 
@@ -312,6 +313,11 @@ class OutputNameTests(unittest.TestCase):
         self.assertEqual(file_label(" рыба\tжабры "), "рыба_жабры")
         for label in ("x/y", "C:\\z", "a\x00b"):
             self.assertNotRegex(file_label(label), r'[\\/:*?"<>|\x00-\x1f]')
+        # names of Windows' devices: a control sample may well be «con»
+        self.assertEqual([file_label(label) for label in ("con", "Con.1", "NUL", "com1 .x", "control", "con 1", "a.con", "com", "com10")],
+                         ["con_", "Con_.1", "NUL_", "com1_ .x", "control", "con 1", "a.con", "com", "com10"])
+        # the name of a file has 255 bytes in Linux, and one letter is not always one byte
+        self.assertEqual((file_label("x" * 190), file_label("улей" * 40), file_label("x" * 199 + " улей")), ("x" * 190, "улей" * 25, "x" * 199))
 
 
 class FinishedFolderTests(unittest.TestCase):

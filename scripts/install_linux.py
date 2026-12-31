@@ -35,6 +35,7 @@ import install_new_pc_linux as packages  # noqa: E402
 import install_wsl_worker  # noqa: E402
 import move_databases_linux as databases  # noqa: E402
 from metapool.engines.kaiju.registry import sha256_file  # noqa: E402
+from metapool.genus.tools import itsx_here  # noqa: E402
 from metapool.platform import native  # noqa: E402
 from metapool.results.kaiju_outputs import draws_charts  # noqa: E402
 
@@ -217,9 +218,11 @@ def install(args, log, summary):
             shutil.rmtree(target, ignore_errors=True)
         raise
     say("")
-    if not krona:
-        say("Note: this Linux has no perl, or a perl without its usual modules, so the Krona charts are left out. Install perl, then run "
-            f"./install.sh --update --location '{home}' to add them.")
+    lost = [text for works, text in ((krona, "the Krona charts are left out"),
+                                     (itsx_here(), "MetaGenus cannot cut the ITS region out of the reads of fungi")) if not works]
+    if lost:
+        say(f"Note: this Linux has no perl, or a perl without its usual modules, so {', and '.join(lost)}. "
+            f"Install perl, then run ./install.sh --update --location '{home}'.")
     say("Done. Databases: " + (", ".join(listed) or "none yet") + ".")
     say("Open ./MetaPool, or use the command line: tools/metapool --help")
 

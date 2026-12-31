@@ -8,6 +8,10 @@
   metagenus check --samples samples.tsv --reference silva-144 --pair V3-V4
   metagenus run   --samples samples.tsv --reference silva-144 --pair V3-V4 --out results --name bees
 
+Three markers: the 16S gene (bacteria and archaea; SILVA, GTDB, Greengenes2), the 18S gene (eukaryotes; PR2's file taxo_long) and the ITS
+region (fungi; UNITE's release for UTAX and SINTAX with all eukaryotes). The primers say which one the reads are of, and the reference
+must be of the same. One of the ITS is not cut for primers: prepare it without --pair.
+
 samples.tsv is a table with a line of titles: sample, reads1, reads2, group, run, control (the last three may be
 missing; control: yes for a negative control). The files of a few samples can be given as -1 R1 -2 R2 instead. Windows paths
 (C:\\dir\\file) work. MetaGenus downloads nothing: a reference is prepared once from a database file you have, and lies in
@@ -32,6 +36,7 @@ import threading
 from metapool import display_version
 from metapool.cli import Refused, default_runtime, linux_path
 from metapool.genus import NAME, analysis, primers, reference, samples
+from metapool.genus.genes import GENES
 from metapool.genus.route import Sample, Settings
 from metapool.genus.tools import Programs
 from metapool.genus.words import GenusError, Text, joined
@@ -77,11 +82,13 @@ def programs(args) -> Programs:
     return Programs(ProcessRunner(cancel_event=STOP, memory_limit_mb=getattr(args, "memory_mb", None)))
 
 
-def chosen_pair(args, key: str) -> primers.Pair:
-    """A pair as the options say it. Of several pairs the sequences and the lengths are those of the user's own."""
+def chosen_pair(args, key: str, gene: str) -> primers.Pair:
+    """A pair as the options say it. Of several pairs the sequences and the lengths are those of the user's own; `gene` is what the
+    reference is of, for these."""
     if isinstance(args.pair, list) and primers.CUSTOM in args.pair and key != primers.CUSTOM:
         return primers.pair(key)
-    return primers.pair(key, args.forward or "", args.reverse or "", args.shortest, args.longest)
+    own = {"gene": gene, "region": args.region, "at_the_ends": args.at_the_ends} if key == primers.CUSTOM else {}
+    return primers.pair(key, args.forward or "", args.reverse or "", args.shortest, args.longest, **own)
 
 
 def one_reference(args) -> tuple[Path, dict]:
@@ -101,7 +108,7 @@ def command_info(args) -> int:
 
 def command_primers(args) -> int:
     for pair in primers.PAIRS.values():
-        print(f"{pair.key}\t{pair.names}\t{pair.forward}\t{pair.reverse}\t{pair.shortest}-{pair.longest}")
+        print(f"{pair.key}\t{pair.gene}\t{pair.names}\t{pair.forward}\t{pair.reverse}\t{pair.shortest}-{pair.longest}")
     return 0
 
 
@@ -112,7 +119,7 @@ def command_references(args) -> int:
     elif not found:
         print("No references yet: metagenus prepare-reference --fasta DATABASE --pair V3-V4")
     for item in [] if args.json else found:
-        print(f"{item['id']}\t{item['name']} {item['version']}\t{', '.join(item['files'])}\t{item['files']['whole']['sequences']:,} sequences")
+        print(f"{item['id']}\t{item['gene']}\t{item['name']} {item['version']}\t{', '.join(item['files'])}\t{item['files']['whole']['sequences']:,} sequences")
     return 0
 
 
@@ -129,7 +136,8 @@ def command_prepare(args) -> int:
     known = reference.suggest(source, table, args.language)
     about = {key: getattr(args, key) or known.get(key, "") for key in ("name", "version", "source", "licence", "citation")}
     target = reference.prepare(programs(args), source, references(args), args.id or known.get("id", ""), about,
-                               [chosen_pair(args, key) for key in args.pair], table=table, fields=args.fields, threads=args.threads,
+                               [chosen_pair(args, key, args.gene or known["gene"]) for key in args.pair], table=table, fields=args.fields,
+                               gene=args.gene, threads=args.threads,
                                check=check_stop, say=lambda text, share: emit(args, "step", text, share=share))
     emit(args, "done", Text("The reference {name} is ready", name=target.name), reference=reference.load(target))
     return 0
@@ -138,8 +146,9 @@ def command_prepare(args) -> int:
 def command_cut(args) -> int:
     folder, _ = one_reference(args)
     for key in args.pair:
-        pair, manifest = chosen_pair(args, key), reference.load(folder)
-        if reference.used(manifest, pair) == reference.WHOLE:   # add_cut refuses a second one like it
+        manifest = reference.load(folder)
+        pair = chosen_pair(args, key, manifest["gene"])
+        if pair.gene != "ITS" and reference.used(manifest, pair) == reference.WHOLE:   # add_cut refuses a second one like it, and the ITS
             emit(args, "step", Text("Cutting the reference to the region {region}…", region=reference.cut_name(manifest["files"], pair)))
         reference.add_cut(programs(args), folder, pair, threads=args.threads, check=check_stop)
     emit(args, "done", Text("The reference {name} is ready", name=folder.name), reference=reference.load(folder))
@@ -147,9 +156,10 @@ def command_cut(args) -> int:
 
 
 def the_job(args) -> tuple[analysis.Job, dict]:
-    settings = Settings(chosen_pair(args, args.pair), **{item.name: getattr(args, item.name) for item in fields(Settings) if item.name != "pair"})
     folder, manifest = one_reference(args)
-    return analysis.Job(getattr(args, "name", "") or "16S", read_samples(args), settings, folder,
+    settings = Settings(chosen_pair(args, args.pair, manifest["gene"]),
+                        **{item.name: getattr(args, item.name) for item in fields(Settings) if item.name != "pair"})
+    return analysis.Job(getattr(args, "name", "") or settings.pair.gene, read_samples(args), settings, folder,
                         linux_path(getattr(args, "out", None) or "."), runtime(args) / "genus-work", args.threads, args.memory_mb,
                         args.language, not getattr(args, "no_krona", False)), manifest
 
@@ -243,6 +253,10 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("--reverse", help="--pair custom: the reverse primer")
         command.add_argument("--shortest", type=int, help="the shortest length between the primers")
         command.add_argument("--longest", type=int, help="the longest length between the primers")
+        command.add_argument("--region", default="", choices=["", *primers.ITS_REGIONS], help="--pair custom, for the ITS: what they copy "
+                             "(ITS: from the 18S gene to the 28S)")
+        command.add_argument("--at-the-ends", action="store_true", help="--pair custom, for the ITS: the primers stand at the ends of the "
+                             "region itself, and the reads have nothing of the genes beside it")
         command.add_argument("--threads", type=positive, default=threads)
         command.add_argument("--memory-mb", type=positive, help="stop when the programs use more memory than this")
     sub.add_parser("info", help="version, folder of the references, packages")
@@ -255,10 +269,11 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("--fasta", required=True, help="the sequences with their places (.fasta, .fasta.gz)")
         command.add_argument("--table", help="the table of names, for a database that keeps them apart")
     prepare.add_argument("--fields", default="", help="for an unknown form: a letter for every field between the semicolons, d k p c o f g s, - for none")
+    prepare.add_argument("--gene", default="", choices=["", *GENES], help="what the database is of (known by its first names, if these are usual)")
     prepare.add_argument("--id", help="short name (Latin letters, digits, . _ -)")
     for name, text in (("name", "name of the database"), ("version", "its version"), ("source", "where it is from"), ("licence", "its licence"),
                        ("citation", "the paper to cite")):
-        prepare.add_argument(f"--{name}", help=text + " (known for SILVA's own file)")
+        prepare.add_argument(f"--{name}", help=text + " (known for the files of SILVA, PR2 and UNITE)")
     primer_options(prepare, True)
     cut = sub.add_parser("cut-reference", help="cut a prepared reference for more primers")
     cut.add_argument("--reference", required=True)
@@ -278,12 +293,14 @@ def parser() -> argparse.ArgumentParser:
             if item.name == "pair":
                 continue
             option, text = item.name.replace("_", "-"), item.metadata["text"]
+            if len(item.metadata["genes"]) < len(GENES):
+                text = f"{', '.join(item.metadata['genes'])}: {text}"
             if isinstance(item.default, bool):
                 command.add_argument(f"--no-{option}" if item.default else f"--{option}", dest=item.name, default=item.default,
                                      action="store_false" if item.default else "store_true", help=("do not " if item.default else "") + text)
             else:
-                command.add_argument(f"--{option}", dest=item.name, type=type(item.default), default=item.default,
-                                     help=f"{text} ({item.metadata['low']}-{item.metadata['high']}; usual: {item.default})".replace("%", "%%"))
+                limits = f" ({item.metadata['low']}-{item.metadata['high']}; usual: {item.default})" if item.default != "" else ""
+                command.add_argument(f"--{option}", dest=item.name, type=type(item.default), default=item.default, help=(text + limits).replace("%", "%%"))
     return cli
 
 

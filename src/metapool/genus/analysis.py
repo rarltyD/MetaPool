@@ -30,27 +30,35 @@ from metapool.core.files import rename_new
 from metapool.engines.kaiju.registry import sha256_file
 from metapool.genus import NAME, diversity, primers, reference, report, route, samples as sample_table, tables
 from metapool.genus.route import Sample, Settings
-from metapool.genus.tools import Programs, charts_here
-from metapool.genus.words import GenusError, Text, joined
+from metapool.genus.tools import Programs, charts_here, itsx_here
+from metapool.genus.words import GenusError, Percent, Text, joined
 from metapool.platform.disk import FLOOR, DiskGuard, gib, low_space_message, planning_room, room as disk_room
 from metapool.results.kaiju_outputs import chart_middle, chart_sets
 from metapool.runtime.store import JobError, exclusive_file
 
 LOOKED, EVERY = 1000, 5   # reads looked at before an analysis: every fifth of the first ones, so many
 ENOUGH = 0.5              # the share of them that must have the primers
+FEW = 0.01                # and in a sample of a library that holds what several pairs of primers copied
+MANY_LOST = 0.25          # such a share of the pairs that could not be merged is said
+OTHERS_BEGIN = Text("The reads begin with other primers, {pair}: {samples}")
+NO_PRIMERS = Text("The primers are not at the beginning of the reads. Check the pair of primers; if whoever made the reads has cut them off "
+                  "already, say so in the settings: {samples}")
+OTHERS_LEFT = Text("A part of the reads begins with other primers, {pair}; these are left out. Analyse them by themselves: {samples}")
+REST_LEFT = Text("Fewer than half of the reads begin with these primers; the others are left out: {samples}")
 KEPT = ("samples.fa", "unique.fa", "denoised.fa", "asv.fa", "chimeras.fa", "table.tsv", "taxonomy.tsv")  # their SHA-256 are kept
+ITSX_MB = 120               # memory of one run of ITSx: 2,000 sequences and what hmmsearch says of them
 UNFINISHED = ".unfinished-"  # in the name of the results until they are whole
 STAGING = ".results"         # in the folder of the work: where they are
 HELD = 60                    # seconds to wait for a program that holds a file of the finished results
-README = """MetaGenus: which bacteria are in the samples, by the 16S gene
-============================================================
+README = """{title}
+{line}
 
 report.html        everything on one page, for a web browser (no internet needed)
-krona.html         the bacteria of every sample as a Krona chart
+krona.html         the names of every sample as a Krona chart
 asv_table.tsv      the reads of every ASV in every sample, with its name
 asv.fasta          the sequences of the ASVs
 taxonomy.tsv       every ASV: its names with their support, its reads, whether it was kept
-taxa/              the reads and the shares of every phylum, class, order, family, genus
+taxa/              the reads and the shares of every {ranks}
 reads.tsv          the reads of every sample after each step
 filters.tsv        how many reads left, and why
 controls.tsv       what was found in the negative controls (if there were any)
@@ -58,11 +66,23 @@ alpha.tsv          how many kinds a sample has; rarefaction.tsv: how many at few
 beta/              how far the samples are from each other, and the test of the groups
 samples.tsv        the samples as they were given; the window and the command line read it again
 run.json           settings, versions, the SHA-256 of the reads, the reference and the results
-commands.sh        the commands of the two programs, to do the same by hand
+commands.sh        the commands of the programs, to do the same by hand
 
 Shares are of reads, not of cells. An ASV is a sequence, not a species. Names count from the support
-given in run.json. A species, where the database has them, is only in taxonomy.tsv, as not confirmed.
+given in run.json. {species}
 """
+
+
+def readme(settings: Settings, ranks: tuple[str, ...]) -> str:
+    title = f"{NAME}: {settings.gene.readme}"
+    return README.format(title=title, line="=" * len(title), ranks=", ".join(ranks), species=(
+        "A species is named where the ASV is also near enough to a sequence of it; run.json\nsays how near." if settings.names_species else
+        "A species, where the database has them, is only in taxonomy.tsv, as not confirmed."))
+
+
+def kept(settings: Settings) -> tuple[str, ...]:
+    """The files between the steps whose SHA-256 are in run.json."""
+    return (*KEPT, "nearest.tsv") if settings.names_species else KEPT
 
 
 @dataclass
@@ -123,26 +143,30 @@ def look_at(sample: Sample, settings: Settings, middle: int) -> tuple[dict, list
     seen = primers.look(list(zip(*reads)), pair, settings.primer_errors)
     lengths = [round(statistics.median(map(len, mates))) for mates in reads]
     other = max(seen["others"], key=seen["others"].get)
+    begun, begin = primers.PAIRS[other], seen["found"] + (seen["turned"] if settings.both_directions else 0)
+    others = f"{begun.names}, {begun.region}" + ("" if begun.gene == pair.gene else f" ({begun.gene})")
     found = {"label": sample.label, "primers": round(seen["found"], 3), "turned": round(seen["turned"], 3), "lengths": lengths[:len(sample.files)]}
     said = []
     if settings.primers_cut:
         if seen["found"] >= ENOUGH:
             return found, [("problem", Text("The primers are still on the reads, though the settings say they were cut off: {samples}"))]
-    elif seen["found"] + (seen["turned"] if settings.both_directions else 0) < ENOUGH:
-        if seen["found"] + seen["turned"] >= ENOUGH:
-            said.append(("problem", Text("A part of the reads runs the other way: the reverse primer comes first. Allow both directions in "
-                                         "the settings: {samples}")))
-        elif seen["late"] >= ENOUGH / 2:
-            said.append(("problem", Text("There are letters before the primers (a barcode or a spacer). MetaGenus does not cut these off yet: "
-                                         "{samples}")))
-        elif seen["others"][other] >= ENOUGH:
-            said.append(("problem", Text("The reads begin with other primers, {pair}: {samples}",
-                                         pair=f"{primers.PAIRS[other].names}, {primers.PAIRS[other].region}")))
-        else:
-            said.append(("problem", Text("The primers are not at the beginning of the reads. Check the pair of primers; if whoever made the "
-                                         "reads has cut them off already, say so in the settings: {samples}")))
-    elif seen["turned"] >= 0.1 and not settings.both_directions:
-        said.append(("warning", Text("A part of the reads runs the other way, the reverse primer first; these are left out: {samples}")))
+    elif begin < ENOUGH <= seen["found"] + seen["turned"]:
+        said.append(("problem", Text("A part of the reads runs the other way: the reverse primer comes first. Allow both directions in "
+                                     "the settings: {samples}")))
+    elif begin < primers.SOME and seen["others"][other] >= ENOUGH:
+        said.append(("problem", Text(OTHERS_BEGIN.text, pair=others)))
+    elif begin < ENOUGH and seen["late"] >= ENOUGH / 2:
+        said.append(("problem", Text("There are letters before the primers (a barcode or a spacer). MetaGenus does not cut these off yet: "
+                                     "{samples}")))
+    elif begin < primers.SOME:
+        said.append(("problem", NO_PRIMERS))
+    else:       # a library may hold what several pairs of primers copied: this analysis is of one of them
+        if seen["others"][other] >= primers.SOME:
+            said.append(("warning", Text(OTHERS_LEFT.text, pair=others)))
+        elif begin < ENOUGH:
+            said.append(("warning", REST_LEFT))
+        if seen["turned"] >= primers.SOME and not settings.both_directions:
+            said.append(("warning", Text("A part of the reads runs the other way, the reverse primer first; these are left out: {samples}")))
     if not one:
         rest = [length - (0 if settings.primers_cut else len(letters)) for length, letters in zip(lengths, (pair.forward, pair.reverse))]
         rest = [min(length, wanted or length) for length, wanted in zip(rest, (settings.length_1, settings.length_2))]
@@ -153,6 +177,11 @@ def look_at(sample: Sample, settings: Settings, middle: int) -> tuple[dict, list
         elif meet < 20:
             said.append(("warning", Text("The two reads of a pair meet in few letters, about {count}; many pairs may be lost: {samples}",
                                          count=meet)))
+        elif pair.gene != "16S" and sum(rest) - settings.overlap < min(pair.rarely or pair.longest, pair.longest):  # long ones are no errors: whole orders have them
+            said.append(("warning", Text("Pairs with more than {count} letters between the primers cannot be merged, so fungi with a longer ITS "
+                                         "region are lost: {samples}", count=sum(rest) - settings.overlap) if pair.gene == "ITS" else
+                         Text("Pairs with more than {count} letters between the primers cannot be merged, so eukaryotes in which this part "
+                              "of the gene is longer are lost: {samples}", count=sum(rest) - settings.overlap)))
     if sample.control and any(kind == "problem" for kind, _ in said):  # the samples say whether the settings are right
         said = [("warning", Text("In these negative controls most reads do not begin with the primers or are too short to be merged. This is "
                                  "usual for controls: {samples}"))]
@@ -162,35 +191,45 @@ def look_at(sample: Sample, settings: Settings, middle: int) -> tuple[dict, list
 def ready(job: Job, manifest: dict, check: Callable[[], None]) -> Findings:
     """Everything that can be known before the work begins."""
     found, samples, settings = Findings(), job.samples, job.settings
+    reference.of_this_gene(settings.pair, manifest["gene"])
     name = reference.used(manifest, settings.pair)
     entry = manifest["files"][name]
     middle = settings.pair.expected if name == reference.WHOLE else entry["length"]["middle"]
     if not settings.pair.shortest <= middle <= settings.pair.longest:
         middle = settings.pair.expected   # a cut of a wider window: its middle says nothing of the lengths asked for now
-    said: dict[tuple, list[str]] = {}
+    told: list[tuple[str, str, Text]] = []
     for sample in samples:
         check()
         numbers, texts = look_at(sample, settings, middle)
         found.samples.append(numbers)
-        for kind, one in texts:
-            said.setdefault((kind, one.text, tuple(one.values.items())), []).append(sample.label)
-    for (kind, text, values), labels in said.items():
+        told += ((sample.label, *one) for one in texts)
+    said = said_once(of_two_markers(told, {one["label"]: one.get("primers", 0.0) + (one.get("turned", 0.0) if settings.both_directions else 0.0)
+                                           for one in found.samples}))
+    for kind, text, values, labels in said:
         shown = labels if len(labels) <= 6 else [*labels[:5], Text("{count} more", count=len(labels) - 5)]
-        (found.problems if kind == "problem" else found.warnings).append(Text(text, samples=shown, **dict(values)))
-    amiss = {label for (kind, *_), labels in said.items() if kind == "problem" for label in labels}
+        (found.problems if kind == "problem" else found.warnings).append(Text(text, samples=shown, **values))
+    amiss = {label for kind, *_, labels in said if kind == "problem" for label in labels}
     others = [sample for sample in samples if not sample.control and sample.label not in amiss]
     if amiss and others:
         found.problems.append(Text("The other samples are in order and can be analysed without these: {count}", count=len(others)))
-    if name == reference.WHOLE:
+    its = settings.pair.gene == "ITS"
+    if name == reference.WHOLE and not its:
         found.warnings.append(Text("The reference {name} is not cut for these primers. The whole genes are compared: this takes "
                                    "more memory and time, and the names may be a little less sure", name=manifest["id"]))
-    free, need = available_mb(), entry["sintax_mb"] + 200
+    if fungi := reference.only_fungi(manifest):
+        found.warnings.append(fungi)
+    if settings.region and not itsx_here():
+        found.problems.append(Text("This Linux has no perl, or a perl without its usual modules, and ITSx needs it. Install perl, or do not "
+                                   "cut off the genes beside the ITS region"))
+    free, need = available_mb(), max(entry["sintax_mb"] + 200, ITSX_MB * job.threads if settings.region else 0)
     if job.memory_mb:
         free = min(free, job.memory_mb)
     if need > free:
-        found.problems.append(Text("The reference needs about {need} GiB of memory, and {free} GiB may be used. Close other programs, "
-                                   "or cut the reference for these primers", need=(need / 1024, 1), free=(free / 1024, 1)))
-    need, room = disk_need(samples, at_once(job)), planning_room(job.work)
+        said = {"need": (need / 1024, 1), "free": (free / 1024, 1)}
+        found.problems.append(Text("The analysis needs about {need} GiB of memory, and {free} GiB may be used. Close other programs", **said) if its else
+                              Text("The reference needs about {need} GiB of memory, and {free} GiB may be used. Close other programs, "
+                                   "or cut the reference for these primers", **said))
+    need, room = disk_need(samples, at_once(job), bool(settings.region)), planning_room(job.work)
     if need + FLOOR > room.free:
         found.problems.append(Text("The files between the steps need about {need} GiB of the Linux disk; {free} GiB can be written there, "
                                    "and {floor} GiB of them stay free", need=gib(need), free=gib(room.free), floor=gib(FLOOR)))
@@ -210,6 +249,35 @@ def ready(job: Job, manifest: dict, check: Callable[[], None]) -> Findings:
     return found
 
 
+def of_two_markers(told: list[tuple[str, str, Text]], begin: dict[str, float]) -> list[tuple[str, str, Text]]:
+    """What was said of each sample, when they are of one library with the copies of two pairs of primers: their shares differ from sample to
+    sample, and one with few copies of the chosen pair (`begin`: {sample: the share of its reads}) is no reason to stop."""
+    both, found = {one.values["pair"] for _, _, one in told if one.text == OTHERS_LEFT.text}, []
+    for label, kind, one in told:
+        if both and begin[label] >= FEW and (one.text == NO_PRIMERS.text or one.text == OTHERS_BEGIN.text and one.values["pair"] in both):
+            kind, one = "warning", Text(OTHERS_LEFT.text, pair=one.values["pair"]) if one.values else REST_LEFT
+        found.append((label, kind, one))
+    return found
+
+
+def said_once(told: list[tuple[str, str, Text]]) -> list[tuple[str, str, dict, list[str]]]:
+    """[(problem or warning, words, what stands in them, samples)] of what was said of each sample. The reads of one run may have 250 letters in
+    one sample and 251 in the next: what follows from that is said once, with the smallest of the numbers that are within ten."""
+    found: list[tuple[str, str, list[dict], list[str]]] = []
+    for label, kind, one in told:
+        for other, words, values, labels in found:
+            if (other, words) == (kind, one.text) and all(max(column) - min(column) <= 10 if isinstance(column[0], int) else len(set(column)) == 1
+                                                          for column in zip(*(each.values() for each in (*values, one.values)))):
+                break
+        else:
+            values, labels = [], []
+            found.append((kind, one.text, values, labels))
+        labels.append(label)
+        if one.values not in values:
+            values.append(one.values)
+    return [(kind, words, {key: min(each[key] for each in values) for key in values[0]}, labels) for kind, words, values, labels in found]
+
+
 def confounded(samples: list[Sample]) -> bool:
     """Whether the groups are known by the runs alone: several of both, and no run with two groups."""
     given = {(sample.run, sample.group) for sample in samples if sample.run and sample.group and not sample.control}
@@ -227,11 +295,11 @@ def unpacked(path: Path) -> int:
         return path.stat().st_size * (6 if stream.read(2) == b"\x1f\x8b" else 1)
 
 
-def disk_need(samples: list[Sample], together: int) -> int:
+def disk_need(samples: list[Sample], together: int, its: bool = False) -> int:
     """Bytes on the Linux disk: the samples in work hold their cut and merged reads, every finished one its different
-    sequences, and those are joined once more."""
+    sequences, and those are joined once more; `its`: and cut to the ITS region."""
     sizes = sorted((sum(map(unpacked, sample.files)) for sample in samples), reverse=True)
-    return 2 * sum(sizes[:together]) + sum(sizes)
+    return 2 * sum(sizes[:together]) + sum(sizes) + (sum(sizes) // 2 if its else 0)
 
 
 def at_once(job: Job) -> int:
@@ -265,28 +333,31 @@ def run(job: Job, programs: Programs, findings: Findings, manifest: dict, check:
                 Text("{sample}: {good} of {reads} reads are good", sample=sample.label, good=sample.counts["good"],
                      reads=sample.counts["reads"]), number / len(samples)))
             check()
-            route.together(programs, folder, samples, settings, job.threads, lambda text: say(text, None))
+            route.together(programs, folder, samples, settings, job.threads, lambda text, share=None: say(text, share))
             check()
             say(Text("Naming the sequences…"), None)
             route.names(programs, folder, database, settings, job.threads)
             reference.verify(job.reference, manifest, name)  # nor was it changed while it was read
             check()
-            found = route.read_found(folder, samples, settings)
+            found = route.read_found(folder, samples, settings, manifest["ranks"])
             tables.take_out(found, samples, settings)
             staging.mkdir()
             say(Text("Writing the tables…"), None)
             about = f"{manifest['name']} {manifest['version']} ({name})"
             tables.write_tables(staging, found, samples, settings, about)
             sample_table.write(staging / "samples.tsv", samples)
-            steps = {file: sha256_file(folder / file) for file in KEPT}
-            _write_commands(staging / "commands.sh", programs, samples, database)
+            steps = {file: sha256_file(folder / file) for file in kept(settings)}
+            _write_commands(staging / "commands.sh", programs, samples, settings, database)
             say(Text("Comparing the samples…"), 0.0)
             compared = compare(staging, found, samples, settings, check, lambda share: say(Text("Comparing the samples…"), share))
+            compared["notes"] += many_lost(samples)
+            if unknown := tables.of_no_asv(found, settings):
+                compared["notes"].append(Text("No ASV has these names, which were to be left out: {names}", names=unknown))
             krona = _krona(programs, folder, staging, found, samples, settings) if job.krona and findings.chart and found.asvs else None
             record = {"schema_version": 1, "program": NAME, "version": display_version(), "version_pep440": __version__, "name": job.name,
                       "started_utc": started.isoformat(), "finished_utc": datetime.now(timezone.utc).isoformat(), "threads": job.threads,
                       "settings": asdict(settings), "usual_settings_changed": changed(settings),
-                      "reference": {**{key: manifest[key] for key in ("id", "name", "version", "source", "licence", "citation")},
+                      "reference": {**{key: manifest[key] for key in ("id", "gene", "name", "version", "source", "licence", "citation")},
                                     "used": name, **{key: manifest["files"][name][key] for key in ("file", "sha256", "sequences")}},
                       "programs": programs.packages, "samples": [
                           {"label": sample.label, "inside": f"s{number}", "group": sample.group, "run": sample.run, "negative_control": sample.control,
@@ -299,7 +370,7 @@ def run(job: Job, programs: Programs, findings: Findings, manifest: dict, check:
                       "commands": programs.commands}
             (staging / "report.html").write_text(report.page(_page_data(job, record, manifest, found, compared, findings), job.language),
                                                  encoding="utf-8", newline="\n")
-            (staging / "README.txt").write_text(README, encoding="utf-8", newline="\n")
+            (staging / "README.txt").write_text(readme(settings, tables.table_ranks(found.ranks, settings)), encoding="utf-8", newline="\n")
             record["files"] = {path.relative_to(staging).as_posix(): sha256_file(path) for path in sorted(staging.rglob("*")) if path.is_file()}
             (staging / "run.json").write_text(json.dumps(record, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
                                               encoding="utf-8", newline="\n")
@@ -319,9 +390,17 @@ def run(job: Job, programs: Programs, findings: Findings, manifest: dict, check:
         _clear(folder)
 
 
+def many_lost(samples: list[Sample]) -> list[Text]:
+    """What is said when many pairs could not be merged; a negative control often has nothing else."""
+    lost = [sample.label for sample in samples if len(sample.files) == 2 and not sample.control
+            and sample.counts["not merged"] >= max(1, MANY_LOST * sample.counts["primers"])]
+    return [Text("A quarter of the pairs or more could not be merged and are lost. When the second reads are poor towards their end, cut them "
+                 "shorter; organisms whose region is longer than both reads together are lost in any case: {samples}", samples=lost)] if lost else []
+
+
 def folder_name(name: str) -> str:
     """The name of an analysis as a folder: letters of any script stay, what Windows does not allow goes."""
-    return re.sub(r"_+", "_", re.sub(r'[\\/:*?"<>|\s\x00-\x1f\x7f]', "_", name)).strip("._")[:60] or "16S"
+    return re.sub(r"_+", "_", re.sub(r'[\\/:*?"<>|\s\x00-\x1f\x7f]', "_", name)).strip("._")[:60] or NAME
 
 
 def publish(staging: Path, out: Path, name: str, check: Callable[[], None], say: Callable[[Text, float | None], None]) -> Path:
@@ -388,8 +467,8 @@ def _clear(folder: Path) -> None:
 
 
 def changed(settings: Settings) -> dict:
-    """The settings that are not the usual ones: {name: [now, usual]}."""
-    usual = {item.name: item.default for item in fields(Settings) if item.name != "pair"}
+    """The settings that are not the usual ones: {name: [now, usual]}, of those that are of use for the gene."""
+    usual = {item.name: item.default for item in fields(Settings) if item.name != "pair" and settings.pair.gene in item.metadata["genes"]}
     found = {name: [getattr(settings, name), value] for name, value in usual.items() if getattr(settings, name) != value}
     known = primers.PAIRS.get(settings.pair.key)
     if known and (known.shortest, known.longest) != (settings.pair.shortest, settings.pair.longest):
@@ -397,11 +476,11 @@ def changed(settings: Settings) -> dict:
     return found
 
 
-def _write_commands(path: Path, programs: Programs, samples: list[Sample], database: Path) -> None:
+def _write_commands(path: Path, programs: Programs, samples: list[Sample], settings: Settings, database: Path) -> None:
     starts = programs.starts()
-    text = ["#!/bin/sh", "# The same analysis by hand: run this in an empty folder on Linux. Of what it leaves, " + ", ".join(KEPT),
+    text = ["#!/bin/sh", "# The same analysis by hand: run this in an empty folder on Linux. Of what it leaves, " + ", ".join(kept(settings)),
             "# have the SHA-256 that run.json gives them under «steps». The names in the published tables are the user's own.", "set -e"]
-    text += [f"{name}() {{ {starts[name]} \"$@\"; }}" for name in ("cutadapt", "vsearch")]
+    text += [f"{name}() {{ {starts[name]} \"$@\"; }}" for name in ("cutadapt", "vsearch", *(["itsx"] if settings.region else []))]
     for number, sample in enumerate(samples, 1):
         text += [f"ln -s {shlex.quote(str(source.resolve()))} {link}" for source, link in zip(sample.files, route.links(number, sample))]
     text.append(f"ln -s {shlex.quote(str(database.resolve()))} {route.reference_link(database)}")
@@ -415,7 +494,7 @@ def _krona(programs: Programs, folder: Path, staging: Path, found: route.Found, 
         reads: dict[tuple, int] = {}
         for asv in found.asvs:
             if not asv.gone and asv.reads[place]:
-                path = tuple(name for _, name in route.names_that_count(asv.places, settings.support))
+                path = tuple(name for _, name in route.names_that_count(asv, settings))
                 reads[path] = reads.get(path, 0) + asv.reads[place]
         if reads:
             (folder / f"s{place + 1}.krona").write_text(
@@ -508,36 +587,44 @@ def _page_data(job: Job, record: dict, manifest: dict, found: route.Found, compa
                    key=lambda one: one[0] / one[1], default=(0, 0))
     in_controls = sorted((asv for asv in found.asvs if any(asv.reads[place] for place in controls)),
                          key=lambda asv: -sum(asv.reads[place] for place in controls))
-    path = lambda asv: "; ".join(name for _, name in route.names_that_count(asv.places, settings.support))
+    path = lambda asv: "; ".join(name for _, name in route.names_that_count(asv, settings))
     used, reads = record["reference"], [sample.group for sample in samples if not sample.control]
+    cut_for = "" if used["used"] == reference.WHOLE else f" ({used['used']})"
     primers_said = f"{pair.names} {pair.forward} / {pair.reverse}".strip()
-    texts = {item.name: Text(item.metadata["text"]) for item in fields(Settings) if item.name != "pair"}
+    texts = {item.name: Text(route.about(item, pair.gene)) for item in fields(Settings) if item.name != "pair"}
     texts["length"] = Text("Letters between the primers")
     shown = lambda value: (Text("yes") if value else Text("no")) if isinstance(value, bool) else str(value)
-    not_usual = [Text("{setting}: {value} (usual: {usual})", setting=texts[name], value=shown(now), usual=shown(usual))
-                 for name, (now, usual) in record["usual_settings_changed"].items()]
-    return {"name": job.name, "paired": len(samples[0].files) == 2,
+    not_usual = [Text("{setting}: {value} (usual: {usual})", setting=texts[name], value=shown(now), usual=shown(usual)) if usual != "" else
+                 joined([texts[name], now], ": ") for name, (now, usual) in record["usual_settings_changed"].items()]
+    versions = {name: about["version"] for name, about in record["programs"].items()}
+    counted = [Text("from a support of {value}", value=(settings.support, 2))]
+    if settings.names_species:
+        counted.append(Text("a species only if a sequence of it is at least {share} the same as the ASV", share=Percent(settings.species_identity, 1)))
+    return {"name": job.name, "paired": len(samples[0].files) == 2, "gene": settings.gene, "region": bool(settings.region),
+            "parts": report.parts(settings),
             "subtitle": f"{NAME} {display_version()}, {datetime.now():%Y-%m-%d %H:%M}, {pair.region if pair.key != primers.CUSTOM else primers_said}, "
                         f"{manifest['name']} {manifest['version']}",
             "samples": [{"label": sample.label, "group": sample.group, "control": int(sample.control), "counts": sample.counts,
                          "curve": [[reads, round(expected, 2)] for reads, expected in compared["curves"].get(place, [])],
                          "alpha": compared["alpha"].get(place)} for place, sample in enumerate(samples)],
             "groups": sorted(set(reads)), "asv_count": len(kept),
-            "genera": len({name for asv in kept for letter, name in route.names_that_count(asv.places, settings.support) if letter == "g"}),
-            "ranks": {rank: tables.by_rank(found, samples, rank, settings.support) for rank in tables.TABLE_RANKS},
+            "genera": len({name for asv in kept for rank, name in route.names_that_count(asv, settings) if rank == "genus"}),
+            "ranks": {rank: tables.by_rank(found, samples, rank, settings) for rank in tables.table_ranks(found.ranks, settings)},
             "notes": [*findings.warnings, *compared["notes"]], "krona": bool(record["krona"]),
             "compared": compared["compared"], "depth": compared["depth"], "draws": compared["draws"], "beta": compared["beta"], "tests": compared["tests"],
             "controls": {"labels": [samples[place].label for place in controls], "rows": [
-                (asv.name, tables.named(asv, settings.support)[0], [asv.reads[place] for place in controls],
+                (asv.name, tables.named(asv, settings)[0], [asv.reads[place] for place in controls],
                  sum(asv.reads[place] > 0 for place in others), largest(asv), tables.more_in_controls(asv, controls, others))
                 for asv in in_controls]} if controls else None,
-            "asvs": [(asv.name, tables.named(asv, settings.support)[0], path(asv), *tables.named(asv, settings.support)[1:], asv.total,
-                      sum(reads > 0 for reads in asv.reads)) for asv in kept[:report.SHOWN_ASVS]],
-            "how": [(Text("Reference"), f"{used['name']} {used['version']} ({used['used']}), {used['licence']}, {used['source']}"),
+            "asvs": [(asv.name, tables.named(asv, settings)[0], path(asv), *tables.named(asv, settings)[1:], asv.total,
+                      sum(reads > 0 for reads in asv.reads), asv.nearest) for asv in kept[:report.SHOWN_ASVS]],
+            "how": [(Text("Reference"), f"{used['name']} {used['version']}{cut_for}, {used['licence']}, {used['source']}"),
                     (Text("Primers"), Text("cut off before") if settings.primers_cut else primers_said),
-                    (Text("Programs"), ", ".join(["cutadapt " + record["programs"]["cutadapt"]["version"],
-                                                  "VSEARCH " + record["programs"]["vsearch"]["version"] + " (UNOISE3, UCHIME3, SINTAX)"])),
+                    *([(Text("ITS region"), Text("{region}: ITSx cut off what the reads have of the genes beside it", region=settings.region)
+                        if settings.region else Text("the reads as they are between the primers"))] if pair.gene == "ITS" else []),
+                    (Text("Programs"), ", ".join([f"cutadapt {versions['cutadapt']}", *([f"ITSx {versions['itsx']}"] if settings.region else []),
+                                                  f"VSEARCH {versions['vsearch']} (UNOISE3, UCHIME3, SINTAX)"])),
                     (Text("Settings"), joined(not_usual, "; ") if not_usual else Text("all as usual")),
-                    (Text("Names count"), Text("from a support of {value}", value=(settings.support, 2))),
+                    (Text("Names count"), joined(counted, "; ")),
                     (Text("By hand"), Text("every command is in commands.sh, every number behind this page in the tables of the folder"))],
             "cite": [manifest["citation"]] if manifest["citation"] else []}

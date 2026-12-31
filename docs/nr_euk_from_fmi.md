@@ -73,7 +73,7 @@ The sum of the sections equals the file size byte for byte.
 ## Running it
 
 ```bash
-~/metapool-wsl-runtime-v1/runtime/python/launch-python -B /mnt/e/MetaPool-1.0/scripts/nr_euk_from_fmi.py \
+~/metapool-wsl-runtime-v1/runtime/python/launch-python -B /mnt/e/MetaPool-1.1/scripts/nr_euk_from_fmi.py \
   --fmi /mnt/e/nr_euk_2023/kaiju_db_nr_euk.fmi --nodes /mnt/e/nr_euk_2023/nodes.dmp \
   --names /mnt/e/nr_euk_2023/names.dmp --work /mnt/e/work --db-id nr_euk_2023 --threads 16
 ```

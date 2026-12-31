@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "name": "itsx",
+  "version": "1.1.3",
+  "release_date": "2021-02-08",
+  "license": "GPL-3.0-or-later",
+  "archive": "ITSx_1.1.3.tar.gz",
+  "url": "https://microbiology.se/sw/ITSx_1.1.3.tar.gz",
+  "sha256": "6f6d7ff6350f82439dee5348f6e8bda512be25193c603d4e56cc215c520091bf",
+  "size_bytes": 4899119,
+  "top_folder": "ITSx_1.1.3",
+  "used_for": "MetaGenus: finds the ITS region in the reads of fungi and cuts the ends of the neighbouring genes off; run as a separate process, its script and its models unchanged",
+  "not_taken": {
+    "ITSx_db/HMMs/*.h3*": "the models pressed for hmmscan; hmmsearch reads the text and gives the same answers without them",
+    "._*": "what macOS wrote beside the files"
+  },
+  "known_faults": {
+    "one sequence, several answers": "hmmsearch multiplies its P-values by the number of sequences in the file, and ITSx cuts its input into files of 10,000 with a shorter last one: a sequence near the threshold is found or lost by how many others stand beside it. The package tells hmmsearch a fixed number (itsx -Z)",
+    "exit code 0 after FATAL ERROR": "ITSx ends with 0 also when it gives up. The package's own bin/itsx ends with 1 unless ITSx has written that it finished"
+  },
+  "downloaded": "2026-12-30, with the owner's consent; the copy is kept outside the repository"
+}

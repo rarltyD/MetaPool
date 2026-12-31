@@ -29,7 +29,7 @@ def purpose(program: str) -> str:
     """What a program is for, in a line."""
     return {"MetaPool": t("Which organisms are in the samples, by all their reads (Kaiju)"),
             "MetaCleaner": t("Removes host DNA reads before MetaPool (Bowtie2)"),
-            "MetaGenus": t("Which bacteria are in the samples, by the 16S gene (cutadapt, VSEARCH)")}[program]
+            "MetaGenus": t("Which bacteria, eukaryotes or fungi are in the samples, by a marker gene (cutadapt, VSEARCH, ITSx)")}[program]
 
 
 class Shell(ttk.Frame):

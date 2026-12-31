@@ -1,4 +1,4 @@
-"""Build the pinned cutadapt package for MetaGenus (16S amplicons).
+"""Build the pinned cutadapt package for MetaGenus (amplicons of the 16S, the ITS and the 18S).
 
 cutadapt is a Python program with compiled parts. Its authors' wheels, and those of the five
 packages it needs, are named in vendor/cutadapt-5.2.lock.json; each is checked by SHA-256 and

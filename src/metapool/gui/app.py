@@ -127,7 +127,7 @@ def selected_path(text: str) -> Path:
 def cleaning_lines(cleaning: list | None, samples: list[dict], objects, classified) -> list[str]:
     """Run-log lines for samples cleaned by MetaCleaner: before, removed, after, and
     the three denominators of a share. Nothing for samples MetaCleaner did not clean."""
-    from metapool.cleaner.provenance import before_cleaning
+    from metapool.cleaner.provenance import before_cleaning, trimmed_after
     if not cleaning:
         return []
     lines = ["", t("Host removal (MetaCleaner):")]
@@ -144,7 +144,11 @@ def cleaning_lines(cleaning: list | None, samples: list[dict], objects, classifi
                        share=i18n.percent(share, 2), kept=entry["kept"], organism=host.get("organism"),
                        accession=host.get("accession"), host=host.get("id")))
     before = before_cleaning(cleaning, None)
-    if before:
+    if before and trimmed_after(cleaning):
+        lines.append(t("Share denominators: all reads before cleaning — {before}; after cleaning and trimming (MetaPool "
+                       "input) — {objects}; classified — {classified}.", before=before, objects=objects,
+                       classified=classified))
+    elif before:
         lines.append(t("Share denominators: all reads before cleaning — {before}; after cleaning (MetaPool "
                        "input) — {objects}; classified — {classified}.", before=before, objects=objects,
                        classified=classified))
@@ -320,6 +324,7 @@ class MetaPoolApp:
         self._wsl_required = controller is None
         self._operation_scope = None
         self._shutdown_started = False
+        self._asked_by = None       # the dialog whose request runs («Debug…», «Trim…»): its answers go there
         self._worker: threading.Thread | None = None
         self._run_id: str | None = None
         self._busy, self._busy_since, self._failed = False, None, False
@@ -488,9 +493,10 @@ class MetaPoolApp:
         for text, action in ((t("Add sample…"), self._add_batch_sample),
                              (t("From folder…"), self._add_folder_samples),
                              (t("From MetaCleaner…"), self._add_metacleaner_samples),
+                             (t("Trim…"), self.open_trim),
                              (t("Remove"), self._remove_batch_sample),
                              (t("Clear"), self._clear_batch_samples)):
-            self.form_controls.append(samples.tool(text, action, gap=18 if action == self._remove_batch_sample else None))
+            self.form_controls.append(samples.tool(text, action, gap=18 if action in (self.open_trim, self._remove_batch_sample) else None))
         self.samples_table, self.samples_tree = widgets.table(samples.body, (
             ("number", t("No."), 40, "center", False), ("label", t("Name"), 170, "w", True), ("r1", "R1", 250, "w", True),
             ("r2", "R2", 250, "w", True), ("size", t("Size"), 90, "e", False)), height=4, edge=False, about=self._sample_files)
@@ -1628,7 +1634,8 @@ class MetaPoolApp:
         """
         from metapool import __version__
         from metapool.results.folder import save_results_folder
-        from metapool.gui.run_log import resource_lines
+        from metapool.cleaner.provenance import trimmed_after
+        from metapool.gui.run_log import resource_lines, trimming_lines
         if self.using_wsl:
             view = self.controller.result_view(path)
             root, summary = Path(view["results_root"]), view.get("summary") or {}
@@ -1650,7 +1657,7 @@ class MetaPoolApp:
                "ram_limit_gib": round(spec.memory_budget_mb / 1024, 3),
                "parallel_parts": context.get("parallel_parts"), "samples": context["samples"],
                "objects": summary.get("objects"), "classified": summary.get("classified"),
-               "unclassified": summary.get("unclassified"), "cleaning": context.get("cleaning")}
+               "unclassified": summary.get("unclassified"), "cleaning": context.get("cleaning"), "trimming": context.get("trimming")}
         resources = None
         try:  # time and memory per stage (results of older runtimes have none)
             resources = json.loads((root / "resources.json").read_text(encoding="utf-8"))
@@ -1697,7 +1704,9 @@ class MetaPoolApp:
                  "", t("Samples:")]
         lines += [f"  {sample['number']:02d}  {sample['label']}  R1: {sample['r1']}" +
                   (f"  R2: {sample['r2']}" if sample["r2"] else "") for sample in context["samples"]]
-        lines += cleaning_lines(context.get("cleaning"), context["samples"], log["objects"], log["classified"])
+        trimmed = trimming_lines(context.get("trimming"), context["samples"], t)
+        cleaned = cleaning_lines(context.get("cleaning"), context["samples"], log["objects"], log["classified"])
+        lines += cleaned + trimmed if trimmed_after(context.get("cleaning")) else trimmed + cleaned        # what was done first, first
         # "\n" is what Python turns into the system's own line end; "\r\n" became "\r\r\n" on Windows
         (saved / "run_log.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         # the last of all, whole or not at all: an analysis in turns takes it as the mark
@@ -1904,10 +1913,10 @@ class MetaPoolApp:
                                for number, ((first, second), label) in enumerate(zip(
                                    self._all_samples(), spec.sample_labels or [self._sample_label(self.input1.get())]), 1)]}
         def action() -> Path:
-            # samples cleaned by MetaCleaner (cleaning.json beside them, same SHA-256):
-            # the run log and the result shares can count against the reads before cleaning.
-            from metapool.cleaner.provenance import samples_cleaning
-            context["cleaning"] = samples_cleaning(context["samples"])
+            # samples cleaned by MetaCleaner or trimmed here (their record beside them, same SHA-256): the
+            # run log says so, and the result shares can count against the reads before cleaning.
+            from metapool.trim.provenance import samples_history
+            context.update(samples_history(context["samples"]))
             run_id = self.controller.create(spec)
             self._send("run_id", run_id)
             self._remember_run(run_id, spec, output, context)  # «Resume» saves like this
@@ -2000,14 +2009,13 @@ class MetaPoolApp:
                     if spec.mode == "mem_replay" else None)
 
         def context(members: list[int]) -> dict:
-            from metapool.cleaner.provenance import samples_cleaning
+            from metapool.trim.provenance import samples_history
             value = {"started": datetime.now().astimezone().isoformat(timespec="seconds"),
                      "monotonic": time.monotonic(), "parallel_parts": parallel, "computation": computation,
                      "samples": [{"number": number, "label": labels[member], "r1": str(samples[member][0]),
                                   "r2": str(samples[member][1]) if samples[member][1] else None}
                                  for number, member in enumerate(members, 1)]}
-            value["cleaning"] = samples_cleaning(value["samples"])
-            return value
+            return value | samples_history(value["samples"])
 
         self._clear_result(t("A new analysis is running; earlier results are available in the job history."))
         self.status.set(t("Analysis in turns: preparing the next turn…"))
@@ -2023,6 +2031,7 @@ class MetaPoolApp:
             self.cancel_button.state(["disabled"])
             self.status.set(t("Stopping the database build; an unfinished version will not be added.") if self._operation_scope == "database"
                             else t("Stopping after the current item…") if self._operation_scope == "debug"
+                            else t("Stopping…") if self._operation_scope == "trim"
                             else t("Stopping; saving verified checkpoints…"))
 
     def preflight(self) -> None:
@@ -2967,11 +2976,11 @@ class MetaPoolApp:
         totals = cleaning_totals(getattr(self, "_result_cleaning", None), report.get("cleaning_number"))
         if totals is not None:
             share = totals["removed"] / totals["before"] if totals["before"] else 0.0
-            lines.append(t("Removed as host: {removed} of {before} {unit} ({share}). The chart shows the remaining {kept}.",
-                           removed=i18n.number(totals["removed"]),
-                           before=i18n.number(totals["before"]),
-                           unit=t("pairs") if totals["paired"] else t("reads"), share=i18n.percent(100 * share, 2),
-                           kept=i18n.number(totals["kept"])))
+            said = {"removed": i18n.number(totals["removed"]), "before": i18n.number(totals["before"]), "share": i18n.percent(100 * share, 2),
+                    "unit": t("pairs") if totals["paired"] else t("reads"), "kept": i18n.number(totals["kept"])}
+            lines.append(t("Removed as host: {removed} of {before} {unit} ({share}), left out by the trimming: {left}. The chart shows the "
+                           "remaining {kept}.", left=i18n.number(totals["trimmed"]), **said) if totals["trimmed"] else
+                         t("Removed as host: {removed} of {before} {unit} ({share}). The chart shows the remaining {kept}.", **said))
         if batch:
             lines.append(t("The chart shows one sample at a time: choose it in the list at the top left."))
         return "\n".join(line for line in lines if line)
@@ -3009,13 +3018,24 @@ class MetaPoolApp:
         if window is not None and window.exists():
             window.dialog.lift()
             return
-        if self.busy or getattr(self, "_debug_owner", None) is not None:
+        if self.busy or self._asked_by is not None:
             # also until the answers of a closed window's request have arrived (they are its own)
             messagebox.showinfo("MetaPool", t("Wait until the current action ends, then open “Debug…”."),
                                 parent=self.root)
             return
         from metapool.gui.debug_window import DebugWindow
         self._debug = DebugWindow(self)
+
+    def open_trim(self) -> None:
+        """«Trim…»: the adapters and poor ends cut off the reads of the listed samples (gui/trim_window.py)."""
+        needed = (t("Add samples first.") if not self._all_samples() else
+                  t("The reads are trimmed in Linux (WSL): connect to Linux first.") if not self.using_wsl else
+                  t("Wait until the current action ends.") if self.busy or self._asked_by is not None else "")
+        if needed:
+            messagebox.showinfo("MetaPool", needed, parent=self.root)
+            return
+        from metapool.gui.trim_window import TrimWindow
+        self._trim = TrimWindow(self)
 
     def _open_selected_run(self) -> None:
         record = self._selected_record()
@@ -3309,11 +3329,10 @@ class MetaPoolApp:
             self._show_state()
         elif kind == "history":
             self.refresh_history()
-        elif kind in {"debug_survey", "debug_cleanup", "debug_compact"}:
+        elif kind in {"debug_survey", "debug_cleanup", "debug_compact", "trim_event", "trimmed"}:
             # to the window that asked (never to one opened since); closed meanwhile: nothing shown
-            window = getattr(self, "_debug_owner", None)
-            if window is not None:
-                window.handle(kind, payload)
+            if self._asked_by is not None:
+                self._asked_by.handle(kind, payload)
         elif kind == "worker_closed":
             self._shutdown_started = False
             if self._closing:
@@ -3410,8 +3429,7 @@ class MetaPoolApp:
                 form["pending"] = False
                 if form["dialog"].winfo_exists():
                     form["note"].set(t("Action not completed: ") + readable_error(payload))
-            window = getattr(self, "_debug_owner", None)        # «Debug…» says its own errors
-            shown = window is not None and window.failed(payload)
+            shown = self._asked_by is not None and self._asked_by.failed(payload)       # these dialogs say their own errors
             # while it closes too, if it is still seen: an export that failed just then would be lost without a word
             if (not self._closing or self.root.winfo_viewable()) and not cancelled and not shown:
                 messagebox.showerror(t("MetaPool: action not completed"), readable_error(payload), parent=self.root)
@@ -3419,6 +3437,7 @@ class MetaPoolApp:
             # idle precedes thread termination by only a few instructions.
             if self._worker:
                 self._worker.join(timeout=10)       # on a loaded PC too: what comes next starts a thread of its own
+            window, self._asked_by = self._asked_by, None       # before the buttons are painted, which may let in the click that starts another request
             self._operation_scope = None
             self._set_busy(False)
             self._turn_note = None
@@ -3431,9 +3450,8 @@ class MetaPoolApp:
             pending, self._pending_turns = getattr(self, "_pending_turns", None), None
             if pending is not None and not self._closing:
                 self._confirm_turns(*pending)   # the plan, for the user to confirm
-            window, self._debug_owner = getattr(self, "_debug_owner", None), None
-            if window is not None and not self._closing:
-                window.idle()                   # the request of that window has ended
+            if window is not None:
+                window.idle()                   # its request has ended; also while this window closes, which another start may still keep open
 
     def _say_failed(self, text: str) -> None:
         """In the bar, in red until something else is started."""
@@ -3444,13 +3462,15 @@ class MetaPoolApp:
     def close(self) -> None:
         if self.busy and not self._connecting and not self._shutdown_started:
             prompt = (t("Stop the database build and close MetaPool?") if self._operation_scope == "database" else
+                      t("Stop the trimming and close MetaPool?") if self._operation_scope == "trim" else
                       t("Stop the job and close MetaPool after saving a checkpoint?"))
             if not messagebox.askyesno(t("A job is running"), prompt,
                                        parent=self.root):
                 return
-            self._closing = True
-            self.cancel()
-            return
+            if self.busy:           # the work may have ended while the question stood there
+                self._closing = True
+                self.cancel()
+                return
         self._closing = True
         if self.busy:
             self.root.withdraw()        # Linux is being connected, or left: the end of it ends the program

@@ -10,23 +10,34 @@ from collections.abc import Iterable
 from pathlib import Path
 import re
 
-from metapool.genus.reference import RANKS
-from metapool.genus.route import Asv, Found, Sample, Settings, names_that_count
+from metapool.genus.genes import foreign
+from metapool.genus.route import Asv, Found, Sample, Settings, as_compared, names_that_count
 from metapool.genus.words import Text
 
 BETWEEN = re.compile(r"[\t\r\n]+")   # what stands between the cells of a table and the lines of it
 
-PROKARYOTES = {"Bacteria", "Archaea"}
-# Why a read is not in the table, in the order of the steps: (key in Sample.counts, what filters.tsv says).
-LEFT = (("no primers", "the primers were not found"), ("too short", "too short once the primers were cut off"),
-        ("not merged", "the two reads of the pair could not be merged"), ("poor", "too many expected errors or letters N"),
-        ("chimeras", "chimeras: two genes joined by the PCR"), ("near nothing", "near no ASV: errors and rare sequences"),
-        ("chloroplast", "chloroplasts (plants, pollen, algae)"), ("mitochondria", "mitochondria"),
-        ("other domain", "neither Bacteria nor Archaea"), ("no domain", "not named even to a domain"),
-        ("few reads", "ASVs with fewer reads than was asked for"),
-        ("contaminant", "found more often in negative controls than in samples"))
-TAKEN_OUT = tuple(key for key, _ in LEFT[6:])  # these take out whole ASVs
-TABLE_RANKS = ("phylum", "class", "order", "family", "genus")
+ASKED_FOR = (("by name", "with a name that was asked to be left out"),
+             ("few reads", "ASVs with fewer reads than was asked for"),
+             ("contaminant", "found more often in negative controls than in samples"))
+
+
+def left(settings: Settings) -> tuple[tuple[str, str], ...]:
+    """Why a read is not in the table, in the order of the steps: (key in Sample.counts, what filters.tsv says)."""
+    region = (("no region", "no ITS region was found in them, or a shorter one than was asked for"),) if settings.region else ()
+    return (("no primers", "the primers were not found"), ("too short", "too short once the primers were cut off"),
+            ("not merged", "the two reads of the pair could not be merged"), ("poor", "too many expected errors or letters N"), *region,
+            ("chimeras", "chimeras: two genes joined by the PCR"), ("near nothing", "near no ASV: errors and rare sequences"),
+            *settings.gene.gone, *ASKED_FOR)
+
+
+def taken_out(settings: Settings) -> tuple[str, ...]:
+    """The reasons that take out whole ASVs."""
+    return tuple(key for key, _ in (*settings.gene.gone, *ASKED_FOR))
+
+
+def table_ranks(ranks: Iterable[str], settings: Settings) -> tuple[str, ...]:
+    """The ranks that have tables of their own: below the domain and the kingdom, and down to the last one that names are given for."""
+    return tuple(rank for rank in ranks if rank not in ("domain", "kingdom") and (rank != "species" or settings.names_species))
 
 
 def take_out(found: Found, samples: list[Sample], settings: Settings) -> None:
@@ -34,15 +45,11 @@ def take_out(found: Found, samples: list[Sample], settings: Settings) -> None:
     controls = [place for place, sample in enumerate(samples) if sample.control]
     others = [place for place, sample in enumerate(samples) if not sample.control]
     for asv in found.asvs:
-        named = dict(names_that_count(asv.places, settings.support))
-        if settings.organelles and named.get("o") == "Chloroplast":
-            asv.gone = "chloroplast"
-        elif settings.organelles and named.get("f") == "Mitochondria":
-            asv.gone = "mitochondria"
-        elif settings.other_domains and "d" not in named:
-            asv.gone = "no domain"
-        elif settings.other_domains and named["d"] not in PROKARYOTES:
-            asv.gone = "other domain"
+        asv.gone = foreign(settings.gene, dict(names_that_count(asv, settings)), settings.organelles, settings.other_domains)
+        if asv.gone:
+            continue
+        if called(asv, settings) & settings.left_out.keys():
+            asv.gone = "by name"
         elif asv.total < settings.asv_reads:
             asv.gone = "few reads"
         elif settings.contaminants and more_in_controls(asv, controls, others):
@@ -50,11 +57,22 @@ def take_out(found: Found, samples: list[Sample], settings: Settings) -> None:
     for place, sample in enumerate(samples):
         counts = sample.counts
         counts["not merged"], counts["poor"] = counts["primers"] - counts["merged"], counts["merged"] - counts["good"]
-        for key in TAKEN_OUT:
+        for key in taken_out(settings):
             counts[key] = sum(asv.reads[place] for asv in found.asvs if asv.gone == key)
         counts["kept"] = sum(asv.reads[place] for asv in found.asvs if not asv.gone)
-        if counts["reads"] != counts["kept"] + sum(counts[key] for key, _ in LEFT) or min(counts.values()) < 0:
+        if counts["reads"] != counts["kept"] + sum(counts[key] for key, _ in left(settings)) or min(counts.values()) < 0:
             raise RuntimeError(f"The reads of {sample.label} do not add up: {counts}")
+
+
+def called(asv: Asv, settings: Settings) -> set[str]:
+    """Every name of an ASV that counts, as names are compared; PR2's mark of a plastid behind a name may be left out."""
+    return {as_compared(one) for _, name in names_that_count(asv, settings) for one in (name, name.partition(":")[0])}
+
+
+def of_no_asv(found: Found, settings: Settings) -> list[str]:
+    """What was asked to be left out and is the name of no ASV: a slip of the pen, or there is none of it."""
+    known = set().union(*(called(asv, settings) for asv in found.asvs))
+    return [written for name, written in settings.left_out.items() if name not in known]
 
 
 def more_in_controls(asv: Asv, controls: list[int], others: list[int]) -> bool:
@@ -75,38 +93,37 @@ def present(asv: Asv, place: int, kept: int, settings: Settings) -> bool:
     return reads >= settings.present_reads and (not kept or 100 * reads / kept >= settings.present_percent)
 
 
-def named(asv: Asv, support: float) -> tuple[str, str, tuple[str, str, float] | None]:
+def named(asv: Asv, settings: Settings) -> tuple[str, str, tuple[str, str, float] | None]:
     """(the last name that counts, its rank, the first name that does not count: its rank, itself, its support)."""
-    sure = names_that_count(asv.places, support)
-    rest = [place for place in asv.places[len(sure):] if place[0] != "s"]
-    guess = (RANKS[rest[0][0]], rest[0][1], rest[0][2]) if rest else None
-    return (sure[-1][1], RANKS[sure[-1][0]], guess) if sure else ("", "", guess)
+    sure = names_that_count(asv, settings)
+    rest = [place for place in asv.places[len(sure):] if place[0] != "species" or settings.names_species]
+    return (sure[-1][1], sure[-1][0], rest[0] if rest else None) if sure else ("", "", rest[0] if rest else None)
 
 
 def without(rank: str, name: str) -> Text:
     """What reads are called that have no name at the rank: by the last name they have."""
     if not name:
         return Text("no name")
-    return {"phylum": Text("{name}, phylum unknown", name=name), "class": Text("{name}, class unknown", name=name),
+    return {"supergroup": Text("{name}, supergroup unknown", name=name), "division": Text("{name}, division unknown", name=name),
+            "subdivision": Text("{name}, subdivision unknown", name=name),
+            "phylum": Text("{name}, phylum unknown", name=name), "class": Text("{name}, class unknown", name=name),
             "order": Text("{name}, order unknown", name=name), "family": Text("{name}, family unknown", name=name),
-            "genus": Text("{name}, genus unknown", name=name)}[rank]
+            "genus": Text("{name}, genus unknown", name=name), "species": Text("{name}, species unknown", name=name)}[rank]
 
 
-def by_rank(found: Found, samples: list[Sample], rank: str, support: float) -> list[tuple[str | Text, str, list[int]]]:
+def by_rank(found: Found, samples: list[Sample], rank: str, settings: Settings) -> list[tuple[str | Text, str, list[int]]]:
     """(name at the rank, the path down to it, reads in every sample) of the kept ASVs, most reads first. ASVs without a
     name at the rank go under the last name they have."""
-    letters = "".join(RANKS)
-    wanted = next(letter for letter, name in RANKS.items() if name == rank)
+    wanted = found.ranks.index(rank)
     rows: dict[tuple, list[int]] = {}
     for asv in found.asvs:
         if asv.gone:
             continue
-        sure = tuple((letter, name) for letter, name in names_that_count(asv.places, support)
-                     if letters.index(letter) <= letters.index(wanted))
+        sure = tuple(one for one in names_that_count(asv, settings) if found.ranks.index(one[0]) <= wanted)
         row = rows.setdefault(sure, [0] * len(samples))
         for place, reads in enumerate(asv.reads):
             row[place] += reads
-    named = [(sure[-1][1] if sure and sure[-1][0] == wanted else without(rank, sure[-1][1] if sure else ""), "; ".join(name for _, name in sure), row)
+    named = [(sure[-1][1] if sure and sure[-1][0] == rank else without(rank, sure[-1][1] if sure else ""), "; ".join(name for _, name in sure), row)
              for sure, row in rows.items()]
     return sorted(named, key=lambda item: (-sum(item[2]), item[1], str(item[0])))
 
@@ -127,39 +144,42 @@ def percent(part: int, whole: int, digits: int = 4) -> str:
 
 
 def write_tables(folder: Path, found: Found, samples: list[Sample], settings: Settings, database: str) -> None:
-    labels, support = [sample.label for sample in samples], settings.support
+    labels = [sample.label for sample in samples]
     kept = [asv for asv in found.asvs if not asv.gone]
     with (folder / "asv.fasta").open("x", encoding="ascii", newline="\n") as out:
         out.writelines(f">{asv.name}\n{asv.letters}\n" for asv in kept)
     write(folder / "asv_table.tsv", ["asv", *labels, "taxonomy"],
-          ([asv.name, *asv.reads, "; ".join(name for _, name in names_that_count(asv.places, support))] for asv in kept))
+          ([asv.name, *asv.reads, "; ".join(name for _, name in names_that_count(asv, settings))] for asv in kept))
 
     def in_samples(asv: Asv) -> list[int]:
         return [sum(reads > 0 for reads in asv.reads),
                 sum(present(asv, place, sample.counts["kept"], settings) for place, sample in enumerate(samples))]
-    ranks = [letter for letter in RANKS if any(place[0] == letter for asv in found.asvs for place in asv.places)]
-    titles = [title for letter in ranks for title in (RANKS[letter] + (" (not confirmed)" if letter == "s" else ""),
-                                                      RANKS[letter] + "_support")]
+    ranks = [rank for rank in found.ranks if any(place[0] == rank for asv in found.asvs for place in asv.places)]
+    titles = [title for rank in ranks for title in (rank + (" (not confirmed)" if rank == "species" and not settings.names_species else ""),
+                                                    rank + "_support")]
+    near = ["nearest_percent", "nearest", "species_as_near"] if settings.names_species else []
     rows = []
     for asv in found.asvs:
-        places = {letter: (name, f"{share:.2f}") for letter, name, share in asv.places}
-        name, rank, guess = named(asv, support)
+        places = {rank: (name, f"{share:.2f}") for rank, name, share in asv.places}
+        name, rank, guess = named(asv, settings)
         rows.append([asv.name, len(asv.letters), asv.total, *in_samples(asv), "kept" if not asv.gone else f"taken out: {asv.gone}",
                      name, rank, "{} {} ({:.2f})".format(*guess) if guess else "",
-                     *(value for letter in ranks for value in places.get(letter, ("", ""))), database])
+                     *(value for rank in ranks for value in places.get(rank, ("", ""))),
+                     *((f"{asv.nearest[0]:.2f}", *asv.nearest[1:]) if asv.nearest else ("",) * len(near)), database])
+    # The support alone does not make a name for the ITS: a species is one that is sure, and near enough as well.
     write(folder / "taxonomy.tsv", ["asv", "letters", "reads", "samples_with_reads", "samples_where_present", "state", "name",
-                                    "rank", f"next_name_below_{support:g}", *titles, "reference"], rows)
+                                    "rank", "next_name_not_sure" if near else f"next_name_below_{settings.support:g}", *titles, *near, "reference"], rows)
 
-    write(folder / "reads.tsv", ["sample", "group", "run", "negative_control", "reads", "with_primers", "merged", "good", "in_asvs",
-                                 "kept", "kept_percent", "asvs", "asvs_present"],
-          ([sample.label, sample.group, sample.run, "yes" if sample.control else "",
-            *(sample.counts[key] for key in ("reads", "primers", "merged", "good", "asvs", "kept")),
+    account = {"reads": "reads", "primers": "with_primers", "merged": "merged", "good": "good",
+               **({"region": "with_the_its_region"} if settings.region else {}), "asvs": "in_asvs", "kept": "kept"}
+    write(folder / "reads.tsv", ["sample", "group", "run", "negative_control", *account.values(), "kept_percent", "asvs", "asvs_present"],
+          ([sample.label, sample.group, sample.run, "yes" if sample.control else "", *(sample.counts[key] for key in account),
             percent(sample.counts["kept"], sample.counts["reads"], 2), sum(asv.reads[place] > 0 for asv in kept),
             sum(present(asv, place, sample.counts["kept"], settings) for asv in kept)] for place, sample in enumerate(samples)))
     out = [("reads (pairs) of the files", "", "reads"), ("kept", len(kept), "kept")]
     also = {"poor": ", or another length than the region has"} if len(samples[0].files) == 1 else {}  # nothing is merged: step 3 looks at the length
     gone = [(text + also.get(key, ""), len(found.chimeras) if key == "chimeras" else sum(asv.gone == key for asv in found.asvs)
-             if key in TAKEN_OUT else "", key) for key, text in LEFT]
+             if key in taken_out(settings) else "", key) for key, text in left(settings)]
     write(folder / "filters.tsv", ["what", "asvs", "reads", "percent", *labels],
           ([text, asvs, sum(sample.counts[key] for sample in samples),
             percent(sum(sample.counts[key] for sample in samples), sum(sample.counts["reads"] for sample in samples), 3),
@@ -167,8 +187,8 @@ def write_tables(folder: Path, found: Found, samples: list[Sample], settings: Se
 
     taxa = folder / "taxa"
     taxa.mkdir()
-    for rank in TABLE_RANKS:
-        rows = by_rank(found, samples, rank, support)
+    for rank in table_ranks(found.ranks, settings):
+        rows = by_rank(found, samples, rank, settings)
         write(taxa / f"{rank}_reads.tsv", [rank, *labels, "path"], ([name, *reads, path] for name, path, reads in rows))
         write(taxa / f"{rank}_percent.tsv", [rank, *labels, "path"],
               ([name, *(percent(number, sample.counts["kept"]) for number, sample in zip(reads, samples)), path]
@@ -186,7 +206,7 @@ def _write_controls(path: Path, found: Found, samples: list[Sample], settings: S
     for asv in sorted(found.asvs, key=lambda asv: -sum(asv.reads[place] for place in controls)):
         if any(asv.reads[place] for place in controls):
             shares = [asv.reads[place] / inside[place] if inside[place] else 0.0 for place in others]
-            rows.append([asv.name, named(asv, settings.support)[0], *(asv.reads[place] for place in controls),
+            rows.append([asv.name, named(asv, settings)[0], *(asv.reads[place] for place in controls),
                          *(percent(asv.reads[place], inside[place]) for place in controls),
                          sum(asv.reads[place] > 0 for place in controls), sum(asv.reads[place] > 0 for place in others),
                          f"{100 * max(shares, default=0.0):.4f}", "yes" if more_in_controls(asv, controls, others) else "no",

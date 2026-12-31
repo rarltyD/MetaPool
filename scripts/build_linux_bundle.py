@@ -3,7 +3,8 @@
 Run inside the MetaPool WSL distribution as the account that owns the packages.
 Reads only: the three engine builds the runtime uses (upstream, MEM lengths v4, Greedy frontier v7), the Kaiju helper
 tools, KronaTools, the MEM coordinator (mpmem), the Greedy coordinator (mpgreedy), the .fmi protein restorer (mpfmi),
-the pack tool (mppack), kaiju-convertNR (database building), Bowtie2 (MetaCleaner), VSEARCH and cutadapt (MetaGenus).
+the pack tool (mppack), kaiju-convertNR (database building), Bowtie2 (MetaCleaner), VSEARCH, cutadapt and ITSx (MetaGenus), fastp (the
+trimming).
 Every package is verified against its own manifest first; the archive and a lock file with the manifest hashes are
 written to a new destination folder. What is changed here or in those packages is named in docs/third_party.md too.
 """
@@ -32,10 +33,13 @@ TOOLS = {"helpers": ("tools/kaiju/" + kaiju_pins.HELPERS_TOOLS, "tools.json", "k
          "dbtools": ("tools/kaiju/" + kaiju_pins.DBTOOLS_TOOLS, "tools.json", "kaiju-db-tools"),
          # Bowtie2 for MetaCleaner (host read removal), scripts/build_bowtie2.py
          "bowtie2": ("tools/bowtie2/bowtie2-2.5.5-linux-ubuntu24-v1", "tools.json", "bowtie2-tools"),
-         # the two programs of MetaGenus (the 16S gene), scripts/build_vsearch.py and scripts/build_cutadapt.py
+         # the programs of MetaGenus, scripts/build_vsearch.py, build_cutadapt.py and build_itsx.py (for the ITS of fungi)
          "vsearch": ("tools/vsearch/vsearch-2.33.0-linux-ubuntu24-v1", "tools.json", "vsearch-tools"),
-         "cutadapt": ("tools/cutadapt/cutadapt-5.2-cp312-linux-v1", "tools.json", "cutadapt-tools")}
-ARCHIVE = "metapool-linux-packages-v20.tar"  # another set of packages takes the next number
+         "cutadapt": ("tools/cutadapt/cutadapt-5.2-cp312-linux-v1", "tools.json", "cutadapt-tools"),
+         "itsx": ("tools/itsx/itsx-1.1.3-hmmer-3.4-linux-ubuntu24-v1", "tools.json", "itsx-tools"),
+         # fastp, which trims the reads («Trim…», `metapool trim`), scripts/build_fastp.py
+         "fastp": ("tools/fastp/fastp-1.4.0-linux-ubuntu24-v1", "tools.json", "fastp-tools")}
+ARCHIVE = "metapool-linux-packages-v21.tar"  # another set of packages takes the next number
 
 
 def main():

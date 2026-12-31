@@ -10,6 +10,7 @@ shares) and is plain Python, so it runs on Windows and in Linux alike.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import hashlib
 import json
 from pathlib import Path
@@ -20,7 +21,7 @@ import re
 CLEANED = re.compile(r"\.clean\.f[aq]\.gz\Z")
 
 
-def _sha256(path: Path) -> str:
+def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1 << 20), b""):
@@ -28,18 +29,19 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def find_cleaning(first: str | Path, second: str | Path | None = None) -> dict | None:
+def find_cleaning(first: str | Path, second: str | Path | None = None, digest: Callable[[Path], str] = sha256_of) -> dict | None:
     """The MetaCleaner facts of one sample (R1, R2 or None), or None when there are none or they do not match.
+    `digest`: the SHA-256 of a file, for who has just read it.
 
     A cleaning.json that is damaged, hand-edited or of another layout also gives None (the
     sample then counts as ordinary reads): it must never stop an analysis from starting."""
     try:
-        return _find_cleaning(Path(first), None if second is None else Path(second))
+        return _find_cleaning(Path(first), None if second is None else Path(second), digest)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
-def _find_cleaning(first: Path, second: Path | None) -> dict | None:
+def _find_cleaning(first: Path, second: Path | None, digest: Callable[[Path], str]) -> dict | None:
     report = first.parent / "cleaning.json"
     data = json.loads(report.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("program") != "MetaCleaner":
@@ -61,28 +63,22 @@ def _find_cleaning(first: Path, second: Path | None) -> dict | None:
             pin = outputs[path.name]
             if "size_bytes" in pin and path.stat().st_size != pin["size_bytes"]:
                 return None
-            if _sha256(path) != pin.get("sha256"):
+            if digest(path) != pin.get("sha256"):
                 return None
         records, removed, kept = int(sample["records"]), int(sample["removed"]), int(sample["kept"])
         if min(records, removed, kept) < 0 or removed + kept != records:
             return None  # counts that do not balance are not MetaCleaner's
-        cleaning_sha = _sha256(report)
+        cleaning_sha = sha256_of(report)
         host = data.get("host") or {}
         if not isinstance(host, dict):
             host = {}
         return {"label": sample.get("label"), "records_before": records,
                 "removed": removed, "kept": kept, "paired": bool(sample.get("paired")),
-                "too_short_to_judge": int(sample.get("too_short_to_judge", 0)),
+                "too_short_to_judge": int(sample.get("too_short_to_judge", 0)), "trimming": sample.get("trimming"),
                 "host": {key: host.get(key) for key in ("id", "organism", "accession", "kept")},
                 "metacleaner_version": data.get("version"), "cleaning_json": str(report),
                 "cleaning_json_sha256": cleaning_sha}
     return None
-
-
-def samples_cleaning(samples: list[dict]) -> list[dict | None] | None:
-    """For the run context's samples ({"r1", "r2", …}): their facts, or None if none was cleaned."""
-    found = [find_cleaning(sample["r1"], sample.get("r2")) for sample in samples]
-    return found if any(found) else None
 
 
 def before_cleaning(cleaning: list[dict | None] | None, number: int | None) -> int | None:
@@ -94,6 +90,11 @@ def before_cleaning(cleaning: list[dict | None] | None, number: int | None) -> i
     if not chosen or any(entry is None for entry in chosen):
         return None
     return sum(entry["records_before"] for entry in chosen)
+
+
+def trimmed_after(cleaning: list[dict | None] | None) -> bool:
+    """Whether some of these cleaned reads were trimmed then (trim/provenance.py): fewer of them came to MetaPool than were left by the cleaning."""
+    return any(entry is not None and "kept_after_trimming" in entry for entry in cleaning or [])
 
 
 def cleaning_folders(root: str | Path) -> list[dict]:

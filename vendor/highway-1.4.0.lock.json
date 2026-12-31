@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "name": "highway",
+  "version": "1.4.0",
+  "license": "Apache-2.0 OR BSD-3-Clause",
+  "archive": "highway-1.4.0.tar.gz",
+  "url": "https://github.com/google/highway/archive/refs/tags/1.4.0.tar.gz",
+  "sha256": "36f672ab48ddb3c8555e9e89e16fe400cd7d16c6eb455a1a3d0c146a63ababdc",
+  "size_bytes": 3691557,
+  "top_folder": "highway-1.4.0",
+  "commit": "2607d3b5b0113992fe84d3848859eae13b3b52c1",
+  "checked_against_the_commit": "GitHub's own archive of the tag (it has no published sum); the commit is the one the archive itself names",
+  "used_for": "fastp counts letters by the processor's vectors with it; linked into fastp",
+  "not_built": {
+    "AVX-512": "left out by HWY_DISABLED_TARGETS: the paths that are built (SSE2, SSSE3, SSE4, AVX2) were each compared with plain code"
+  },
+  "downloaded": "2026-12-31, with the owner's consent; the copy is kept outside the repository"
+}

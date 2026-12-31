@@ -9,7 +9,8 @@
 | [linux.md](linux.md) | MetaPool on Linux itself: installing, updating, what differs |
 | [gui.md](gui.md) | the window, section by section |
 | [cli.md](cli.md) | the command line |
-| [metagenus.md](metagenus.md) | MetaGenus: bacteria by their 16S gene, step by step |
+| [trimming.md](trimming.md) | trimming the reads: adapters and poor tails, and why it comes before MetaCleaner |
+| [metagenus.md](metagenus.md) | MetaGenus: bacteria (16S), fungi (ITS) and other eukaryotes (18S) in amplicon reads, step by step |
 | [portable_disk.md](portable_disk.md) | moving the Linux disk with all databases between PCs |
 | [read_only_disk.md](read_only_disk.md) | a full or read-only Linux disk: repairing, freeing and compacting it |
 
@@ -22,7 +23,7 @@
 | [viruses_build.md](viruses_build.md) | from NCBI: the viruses of RefSeq |
 | [nr_euk_from_fmi.md](nr_euk_from_fmi.md) | from a ready Kaiju index |
 | [database_sizing.md](database_sizing.md) | how many parts a database should have |
-| [metagenus.md](metagenus.md#the-reference-the-db-of-metagenus) | the db of MetaGenus, which is another one: 16S genes, not proteins |
+| [metagenus.md](metagenus.md#the-reference-the-db-of-metagenus) | the db of MetaGenus, which is another one: marker genes, not proteins |
 
 ## How it works
 

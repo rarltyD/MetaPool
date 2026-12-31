@@ -10,6 +10,8 @@ import tempfile
 import time
 import unittest
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
+
 ROOT = Path(__file__).resolve().parents[2]
 
 

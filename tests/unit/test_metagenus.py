@@ -4,6 +4,7 @@ import contextlib
 from dataclasses import fields
 import errno
 import gzip
+import html
 import io
 import json
 import math
@@ -11,15 +12,19 @@ import os
 from pathlib import Path
 import random
 import re
+import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
 
-from metapool.genus import analysis, cli, primers, report, route, samples as sample_table, tables
+from metapool.genus import analysis, cli, primers, report, route, samples as sample_table, tables, tools
+from metapool.genus.genes import GENES, foreign
 from metapool.genus.primers import CUSTOM, PAIRS
+from metapool.genus.reference import PR2_RANKS, RANKS
 from metapool.genus.route import Asv, Found, Sample, Settings
-from metapool.genus.words import GenusError, Text, number
+from metapool.genus.words import GenusError, Percent, Text, number
 from metapool.platform.process import ProcessCancelled
 
 V34 = PAIRS["V3-V4"]
@@ -36,13 +41,29 @@ def letters(source: random.Random, count: int) -> str:
     return "".join(source.choice("ACGT") for _ in range(count))
 
 
+# Saccharomyces cerevisiae NRRL Y-12632 from the end of the 18S gene to the beginning of the 28S
+YEAST = ("CTTGGTCATTTAGAGGAACTAAAAGTCGTAACAAGGTTTCCGTAGGTGAACCTGCGGAAGGATCATTAAAGAAATTTAATAATTTTGAAAATGGATTTTTTTGTTTTGGCAGGAGCATGAGAGCTTTTACTGGGCAAGAAGACAAG"
+         "AGATGGAGAGTCCAGTCGGGCCTGCGCTTAAGTGCGCGGTCTTGCTTGGCTTGTAAGTTTCTTTCTTGCTATTCCAAACGGTGAGAGATTTCTGTGCTATTGTTATAGGACAATTAAAACCGTTTCAATACAACACACTGTGGAG"
+         "TTTTCATATCTTTGCAACTTTTTCTTTGGGCATTCGAGCAATCGAGGCCCAGAGGTAACAAACACAAACAATTTTATTTATTCATTAAATTTTTGTCAAAAACAAGAATTTTCGTAACTGGAAATTTTAAAAATATTAAAAACTT"
+         "TCAACAACGGATCTCTTGGTTCTCGCATCGATGAAGAACGCAGCGAAATGCGATACGTAATGTGAATTGCAGAATTCCGTGAATCATCGAATCTTTGAACGCACATTGCGCCCCTTGGTATTCCAGGGGGCATGCCTGTTTGAGC"
+         "GTCATTTCCTTCTCAAACATTCTGTTTGGTAGTGAGTGATACTCTTTGGAGTTAACTTGAAATTGCTGGCCTTTTCATTGGATGTTTTTTTTCCAAAGAGAGGTTTCTCTGCGTGCTTGAGGTATAATGCAAGTACGGTCGTTTT"
+         "AGGTTTTACCAACTGCGGCTAATCTTTTTTGTACTGAGCGTATTGGAACGTTATCGATAAGAAGAGAGCGTCTAGGCGAACAATGTTCTTAAAGTTTGACCTCAAATCAGGTAGGAGTACCCGCTGAACTTAAGCATATCAATAA"
+         "GCGGAGGAAAAGAAACCAACCGGGATTGCCTTAGTAACGGCGAGTGAAGCGGCAAAAG")
+
+
 class PrimerTests(unittest.TestCase):
     def test_the_known_pairs_are_whole(self):
         for key, pair in PAIRS.items():
             with self.subTest(pair=key):
                 self.assertEqual((pair.key, primers.primer(pair.forward), primers.primer(pair.reverse)), (key, pair.forward, pair.reverse))
                 self.assertEqual(primers.pair(key), pair)
-                self.assertIn(pair.region, PAIRS)       # the cut of a region is asked for by the pair of its name
+                self.assertIn(pair.gene, GENES)
+                self.assertTrue(pair.shortest < pair.expected < pair.longest)
+                if pair.gene == "ITS":
+                    self.assertIn(pair.region, primers.ITS_REGIONS)
+                    self.assertEqual(pair.beside, "" if pair.at_the_ends else pair.region)
+                else:
+                    self.assertEqual((PAIRS[pair.region].region, PAIRS[pair.region].gene, pair.beside), (pair.region, pair.gene, ""))   # a cut is asked for by it
 
     def test_a_primer_is_read_as_people_write_it(self):
         for text in ("CCTACGGGNGGCWGCAG", "5'-CCTACGGGNGGCWGCAG-3'", " cctacgggnggcwgcag ", "CCT ACG GGN GGC WGC AG", "CCUACGGGIGGCWGCAG"):
@@ -66,6 +87,53 @@ class PrimerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             primers.pair("V9")
         self.assertEqual(primers.pair("V4", longest=280).longest, 280)
+
+    def test_primers_of_the_users_own_for_another_gene(self):
+        letters = {"forward": "GCATCGATGAAGAACGCAGC", "reverse": "TCCTCCGCTTATTGATATGC", "shortest": 200, "longest": 600}
+        self.assertEqual((primers.pair(CUSTOM, **letters).gene, primers.pair(CUSTOM, **letters, gene="18S").gene), ("16S", "18S"))
+        its = primers.pair(CUSTOM, **letters, gene="ITS", region="ITS2")
+        self.assertEqual((its.gene, its.region, its.beside), ("ITS", "ITS2", "ITS2"))
+        self.assertEqual(primers.pair(CUSTOM, **letters, gene="ITS", region="ITS2", at_the_ends=True).beside, "")
+        with self.assertRaisesRegex(GenusError, "need the region between them: ITS1, ITS2, ITS"):
+            primers.pair(CUSTOM, **letters, gene="ITS")
+        for wrong in ({"gene": "28S"}, {"key": "V4", "gene": "ITS"}, {"key": "ITS3-ITS4", "region": "ITS1"}):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                primers.pair(**{"key": CUSTOM, **(letters if "key" not in wrong else {}), **wrong})
+        self.assertEqual(primers.pair("ITS3-ITS4", gene="ITS", region="ITS2"), PAIRS["ITS3-ITS4"])
+
+    def test_the_yeast_of_bakers(self):
+        """Its ITS1 is much longer than that of most fungi: its pairs are lost where the reads are short, and that is said before the work
+        (analysis.look_at) only when the number of the pair is not below it."""
+        def found(letters):
+            return min((sum(one not in primers.IUPAC[wanted] for one, wanted in zip(YEAST[start:], letters)), start) for start in range(len(YEAST) - len(letters) + 1))
+        lengths = {}
+        for key, one in PAIRS.items():
+            if one.gene == "ITS":
+                (first, start), (second, end) = found(one.forward), found(primers.reverse_complement(one.reverse))
+                self.assertLessEqual(max(first, second), 2, key)
+                lengths[key] = end - start - len(one.forward)
+                self.assertTrue(one.shortest < lengths[key] <= one.rarely, (key, lengths[key]))
+        self.assertEqual((lengths["BITS-B58S3"], lengths["ITS1F-ITS2"], lengths["ITS3-ITS4"], lengths["ITS1F-ITS4"]), (367, 438, 379, 837))
+
+    def test_a_reverse_primer_at_the_very_end_of_the_18s(self):
+        """There the sequences of a database that end before it are looked for too (reference._that_end_before)."""
+        self.assertEqual({key for key, one in PAIRS.items() if one.tail == "GTCGTAACAAGGTTTCC"}, {"18S-V9", "18S-V9-1389F", "18S-V8-V9"})
+        self.assertEqual({one.tail for one in PAIRS.values()}, {"", "GTCGTAACAAGGTTTCC"})
+        own = {"forward": "ATAACAGGTCTGTGATGCCCT", "reverse": "CCTTCYGCAGGTTCACCTAC", "shortest": 200, "longest": 500}   # V8f, 1510r
+        self.assertEqual([primers.pair("custom", gene=gene, **own).tail for gene in ("18S", "16S")], ["GTCGTAACAAGGTTTCC", ""])
+
+    def test_the_known_pairs(self):
+        for key, one in PAIRS.items():
+            with self.subTest(pair=key):
+                self.assertEqual((one.key, primers.pair(key), primers.primer(one.forward), primers.primer(one.reverse)), (key, one, one.forward, one.reverse))
+                self.assertIn(one.gene, GENES)
+                self.assertTrue(50 <= one.shortest < one.expected < one.longest <= 2000)
+                self.assertTrue(not one.rarely or one.expected < one.rarely < one.longest)
+                self.assertTrue(one.region in primers.ITS_REGIONS if one.gene == "ITS" else one.cut_as in PAIRS and PAIRS[one.cut_as].gene == one.gene)
+        cut_alike = {key: one.cut_as for key, one in PAIRS.items() if one.gene != "ITS" and one.cut_as != key}
+        self.assertEqual(cut_alike, {"V4-2011": "V4", "18S-V9-1389F": "18S-V9"})
+        for key, cut_as in cut_alike.items():       # a cut serves only the lengths it has
+            self.assertTrue(PAIRS[cut_as].shortest <= PAIRS[key].shortest and PAIRS[key].longest <= PAIRS[cut_as].longest)
 
     def test_the_linked_adapter_of_a_read(self):
         self.assertEqual(primers.reverse_complement("ACGTRYSWKMBDHVN"), "NBDHVKMWSRYACGT")
@@ -103,10 +171,42 @@ class SettingsTests(unittest.TestCase):
             if item.name != "pair":
                 with self.subTest(setting=item.name):
                     self.assertTrue(item.metadata["text"])
-                    self.assertIsInstance(getattr(usual, item.name), (bool, int, float))
+                    self.assertTrue(set(item.metadata["genes"]) <= set(GENES) and set(item.metadata["otherwise"]) <= set(item.metadata["genes"]))
+                    self.assertIsInstance(getattr(usual, item.name), (bool, int, float, str))
         self.assertEqual(usual.options(), [])
         self.assertEqual(analysis.changed(usual), {})
         self.assertEqual(analysis.changed(Settings(primers.pair("V4", longest=280), seed=5)), {"seed": [5, 1], "length": ["200-280", "200-300"]})
+
+    def test_a_setting_of_another_gene_changes_nothing_and_is_not_said(self):
+        self.assertEqual(analysis.changed(Settings(V34, genes_cut=False, species_identity=97.0, seed=5)), {"seed": [5, 1]})
+        self.assertEqual(Settings(V34, genes_cut=False, species_identity=97.0, seed=5).options(), ["--seed", "5"])
+        its = Settings(PAIRS["ITS3-ITS4"], genes_cut=False, organelles=False)
+        self.assertEqual((analysis.changed(its), its.region, its.names_species), ({"genes_cut": [False, True]}, "", True))
+        self.assertEqual([Settings(PAIRS[key]).region for key in ("ITS1F-ITS2", "ITS86F-ITS4", "ITS1F-ITS4", "BITS-B58S3", "V4", "18S-V9")],
+                         ["ITS1", "ITS2", "ITS", "", "", ""])
+        self.assertEqual([Settings(PAIRS[key], species_identity=share).names_species for key, share in (("ITS3-ITS4", 0.0), ("V4", 98.5), ("18S-V4", 98.5))], [False] * 3)
+        with self.assertRaisesRegex(GenusError, "leave out what is not a fungus|shorter ITS region"):
+            Settings(PAIRS["ITS3-ITS4"], shortest_region=5)
+        words = {gene: route.about(next(item for item in fields(Settings) if item.name == "other_domains"), gene) for gene in GENES}
+        self.assertEqual(len(set(words.values())), 3)
+
+    def test_the_shortest_region_where_the_primers_stand_at_its_ends(self):
+        """There ITSx has nothing to cut off: what lies between the primers is the region."""
+        ends = PAIRS["BITS-B58S3"]
+        self.assertEqual([Settings(ends).shortest, Settings(ends, shortest_region=150).shortest, Settings(primers.pair("BITS-B58S3", shortest=170), shortest_region=150).shortest,
+                          Settings(PAIRS["ITS3-ITS4"], shortest_region=300).shortest, Settings(V34, shortest_region=500).shortest], [50, 150, 170, 190, 350])
+        for files, options in ((("a", "b"), ("--fastq_minmergelen", "--fastq_maxmergelen")), (("a",), ("--fastq_minlen", "--fastq_maxlen"))):
+            folder, told = in_folder(self), []
+            for name in files:
+                (folder / name).write_text("")
+
+            def run(step, where, program, *argv, sample, failed=None):
+                told.extend(map(str, argv))
+                for name in re.findall(r"s1\.\S+", " ".join(map(str, argv))):
+                    (where / name).write_text('{"read_counts": {"input": 0, "output": 0, "filtered": {"too_short": 0}}}' if name.endswith(".json") else "")
+            with self.subTest(files=files), mock.patch.object(route.os, "symlink"):
+                route.one_sample(run, folder, 1, Sample("s", tuple(folder / name for name in files)), Settings(ends, shortest_region=150))
+                self.assertEqual([told[told.index(option) + 1] for option in options], ["150", "650"])
 
     def test_a_value_out_of_its_limits_is_refused_in_words(self):
         with self.assertRaises(GenusError) as refused:
@@ -118,11 +218,14 @@ class SettingsTests(unittest.TestCase):
         changed = {}
         for item in fields(Settings):
             if item.name != "pair":
-                changed[item.name] = (not item.default if isinstance(item.default, bool) else
+                changed[item.name] = (not item.default if isinstance(item.default, bool) else "-Metazoa, Apis mellifera" if isinstance(item.default, str) else
                                       item.metadata["high"] if item.default != item.metadata["high"] else item.metadata["low"])
-        settings = Settings(V34, **changed)
-        args = cli.parser().parse_args(["check", "--samples", "x", "--reference", "y", "--pair", "V3-V4", *settings.options()])
-        self.assertEqual({name: getattr(args, name) for name in changed}, changed)
+        usual = Settings(V34)
+        for pair in (V34, PAIRS["18S-V4"], PAIRS["ITS3-ITS4"]):
+            args = cli.parser().parse_args(["check", "--samples", "x", "--reference", "y", "--pair", pair.key, *Settings(pair, **changed).options()])
+            with self.subTest(pair=pair.key):
+                self.assertEqual({name: getattr(args, name) for name in changed}, {
+                    item.name: changed[item.name] if pair.gene in item.metadata["genes"] else getattr(usual, item.name) for item in fields(Settings) if item.name != "pair"})
         args = cli.parser().parse_args(["run", "--samples", "x", "--reference", "y", "--pair", "V3-V4", "--out", "z"])
         self.assertEqual(Settings(V34, **{name: getattr(args, name) for name in changed}), Settings(V34))
 
@@ -200,9 +303,61 @@ class LookTests(unittest.TestCase):
         found, said = analysis.look_at(other, Settings(V34), 400)
         self.assertEqual((said[0][0], said[0][1].values), ("problem", {"pair": "515F/806R, V4"}))
         self.assertEqual(self.said(other, Settings(PAIRS["V4"]), 253)[1], [])
+        found, said = analysis.look_at(other, Settings(PAIRS["ITS3-ITS4"]), 335)
+        self.assertEqual((said[0][0], said[0][1].values), ("problem", {"pair": "515F/806R, V4 (16S)"}))      # of another gene
+        begun = self.sample([self.pair("TTGTACACACCGCCC", "CCTTCTGCAGGTTCACCTAC", middle=130, length=150) for _ in range(20)])
+        found, said = analysis.look_at(begun, Settings(PAIRS["18S-V9"]), 130)       # 1391F begins two letters later in them: no spacer
+        self.assertEqual((said[0][0], said[0][1].values), ("problem", {"pair": "1389F/1510R, 18S-V9"}))
         none = self.sample([self.pair("", "") for _ in range(20)])
         self.assertEqual(self.said(none)[1], [("problem", "The primers are not at the beginning of the reads")])
         self.assertEqual(self.said(none, Settings(V34, primers_cut=True))[1], [])
+
+    def test_a_library_of_two_markers(self):
+        """What the other primers copied is left out, and said; it does not stop the analysis of these."""
+        first, second = PAIRS["ITS1F-ITS2"], PAIRS["ITS3-ITS4"]
+
+        def mixed(ones, twos, rubbish=0):
+            return self.sample([*(self.pair(first.forward, first.reverse, middle=240) for _ in range(ones)), *(self.pair(second.forward, second.reverse, middle=335) for _ in range(twos)),
+                                *(self.pair("", "") for _ in range(rubbish))])
+        begins, fewer = "A part of the reads begins with other primers, {pair}; these are left out", "Fewer than half of the reads begin with these primers; the others are left out"
+        for counts, pair, wanted in (((60, 35, 5), first, [("warning", begins)]), ((60, 35, 5), second, [("warning", begins)]), ((96, 4), first, []),
+                                     ((96, 4), second, [("problem", "The reads begin with other primers, {pair}")]), ((30, 5, 65), first, [("warning", fewer)]),
+                                     ((60, 0, 40), first, []), ((5, 5, 90), first, [("problem", "The primers are not at the beginning of the reads")])):
+            with self.subTest(counts=counts, pair=pair.key):
+                found, said = analysis.look_at(mixed(*counts), Settings(pair), pair.expected)
+                said = [(kind, text) for kind, text in said if "cannot be merged" not in text.text]
+                self.assertEqual([(kind, text.text.split(":")[0].split(".")[0]) for kind, text in said], wanted)
+                other = second if pair is first else first
+                self.assertEqual([text.values for _, text in said if "{pair}" in text.text], [{"pair": f"{other.names}, {other.region}"}] * sum("{pair}" in text for _, text in wanted))
+
+    def test_a_sample_with_few_copies_of_the_chosen_marker_does_not_stop_the_others(self):
+        """The shares of the two markers differ from sample to sample; the library is one."""
+        first, second = PAIRS["ITS1F-ITS2"], PAIRS["ITS3-ITS4"]
+
+        def mixed(name, ones, twos, rubbish=0):
+            return self.sample([*(self.pair(first.forward, first.reverse, middle=240, length=301) for _ in range(ones)), *(self.pair("", "", length=301) for _ in range(rubbish)),
+                                *(self.pair(second.forward, second.reverse, middle=335, length=301) for _ in range(twos))], name=name)
+
+        def said(*samples):
+            manifest = {"id": "unite", "gene": "ITS", "files": {"whole": {"sintax_mb": 900, "length": {"middle": 550}, "domains": {"Fungi": 9, "Viridiplantae": 3}}}}
+            job, room = analysis.Job("x", list(samples), Settings(second), Path("ref"), self.folder, self.folder), mock.Mock(free=500 << 30)
+            with mock.patch.multiple(analysis, available_mb=lambda: 8000, planning_room=lambda path: room, disk_room=lambda path: room, charts_here=lambda: True, itsx_here=lambda: True):
+                found = analysis.ready(job, manifest, lambda: None)
+            return [str(text) for text in found.problems], [str(text) for text in found.warnings][:-1]      # the last: there is no negative control
+        both, few, none, rare = mixed("both", 60, 40), mixed("few", 91, 9), mixed("none", 100, 0), mixed("rare", 40, 5, 55)
+        others, fewer = "A part of the reads begins with other primers, ITS1F/ITS2, ITS1; these are left out. Analyse them by themselves: ", "Fewer than half of the reads begin with these primers; the others are left out: "
+        self.assertEqual(said(both, few), ([], [others + "both, few"]))
+        self.assertEqual(said(few), (["The reads begin with other primers, ITS1F/ITS2, ITS1: few"], []))        # nothing says that there are two markers
+        problems, warnings = said(both, few, none, rare)
+        self.assertEqual((problems, warnings), (["The reads begin with other primers, ITS1F/ITS2, ITS1: none", "The other samples are in order and can be analysed without these: 3"],
+                                                [others + "both, few", fewer + "rare"]))
+
+    def test_nearly_the_same_primers_are_no_other_ones(self):
+        """Reads with an error too many for the chosen pair may still fit another way of writing it."""
+        self.assertTrue(primers.alike(PAIRS["gITS7-ITS4"].forward, PAIRS["ITS86F-ITS4"].forward) and not primers.alike(PAIRS["V4"].forward, V34.forward))
+        found = primers.look([("ACGT" * 20, "ACGT" * 20)] * 10, PAIRS["V4"], 0.1)
+        self.assertEqual((found["found"], "V4-2011" in found["others"], "V4" in found["others"], "V3-V4" in found["others"]), (0.0, False, False, True))
+        self.assertEqual(set(found["others"].values()), {0.0})
 
     def test_primers_said_to_be_cut_off_but_there(self):
         sample = self.sample([self.pair(FORWARD, REVERSE) for _ in range(20)])
@@ -218,6 +373,33 @@ class LookTests(unittest.TestCase):
         self.assertEqual((said[0][0], said[0][1].values), ("warning", {"count": 14}))
         cut = self.sample([self.pair(FORWARD, REVERSE) for _ in range(20)])
         self.assertEqual(self.said(cut, Settings(V34, length_2=150))[1][0][0], "problem")
+
+    def test_a_long_its_region_that_the_reads_cannot_span_is_told_before(self):
+        its = PAIRS["ITS3-ITS4"]
+        for length, said in ((250, 450), (301, None)):          # one fungus in fifty has more than 480 letters there
+            sample = self.sample([self.pair(its.forward, its.reverse, middle=335, length=length) for _ in range(20)])
+            found = analysis.look_at(sample, Settings(its), its.expected)[1]
+            with self.subTest(length=length):
+                self.assertEqual([(kind, text.values["count"]) for kind, text in found], [("warning", said)] if said else [])
+
+    def test_lengths_that_the_user_narrowed_are_the_ones_that_are_expected(self):
+        """The usual length of the pair may lie outside: reads that span what is asked for are long enough."""
+        short = primers.pair("ITS1F-ITS2", shortest=100, longest=180)
+        self.assertEqual([one.expected for one in (short, primers.pair("ITS1F-ITS2"), primers.pair("ITS1F-ITS2", shortest=300, longest=500), primers.pair("ITS1F-ITS2", longest=260))],
+                         [140, 240, 400, 240])
+        sample = self.sample([self.pair(short.forward, short.reverse, middle=150, length=125) for _ in range(20)])
+        self.assertEqual(analysis.look_at(sample, Settings(short), short.expected)[1], [])
+        v4 = primers.pair("18S-V4", longest=430)            # what is longer is not wanted, and is no loss
+        sample = self.sample([self.pair("CCAGCAGCCGCGGTAATTCC", "ACTTTCGTTCTTGATCGA", middle=380, length=250) for _ in range(20)])
+        self.assertEqual(analysis.look_at(sample, Settings(v4), v4.expected)[1], [])
+
+    def test_a_long_v4_of_the_18s_that_the_reads_cannot_span_is_told_before(self):
+        v4 = PAIRS["18S-V4"]
+        for length, said in ((250, 452), (301, None)):          # few are longer than 500 letters: reads of 300 letters are enough
+            sample = self.sample([self.pair("CCAGCAGCCGCGGTAATTCC", "ACTTTCGTTCTTGATCGA", middle=380, length=length) for _ in range(20)])
+            found = analysis.look_at(sample, Settings(v4), v4.expected)[1]
+            with self.subTest(length=length):
+                self.assertEqual([(kind, text.values["count"], "eukaryotes in which" in text.text) for kind, text in found], [("warning", said, True)] if said else [])
 
     def test_one_file_whose_reads_hold_both_primers(self):
         single = self.sample([(FORWARD + letters(self.source, 400) + primers.reverse_complement(REVERSE),) for _ in range(20)], single=True)
@@ -261,7 +443,7 @@ class LookTests(unittest.TestCase):
     def test_what_is_known_before_the_work_is_said_once_for_all_samples(self):
         good = [self.pair(FORWARD, REVERSE) for _ in range(20)]
         listed = [self.sample(good, name=f"a{number}") for number in range(3)] + [self.sample([self.pair("", "") for _ in range(20)], name=f"b{number}") for number in range(8)]
-        manifest = {"id": "silva", "files": {"whole": {"sintax_mb": 3200, "length": {"middle": 1450}},
+        manifest = {"id": "silva", "gene": "16S", "files": {"whole": {"sintax_mb": 3200, "length": {"middle": 1450}},
                                              "V3-V4": {"forward": V34.forward, "reverse": V34.reverse, "shortest": 350, "longest": 480, "sintax_mb": 900,
                                                        "length": {"middle": 400}}}}
         job = analysis.Job("x", listed, Settings(V34), Path("ref"), self.folder, self.folder, threads=4)
@@ -298,6 +480,42 @@ class LookTests(unittest.TestCase):
             Room.free, results.free = 500 << 30, 3 << 30
             self.assertEqual([str(text) for text in analysis.ready(job, manifest, lambda: None).problems],
                              [f"The disk of the results folder has 3.0 GiB left, and 4.0 GiB of it must stay free: {self.folder}"])
+
+    def test_what_is_said_before_an_analysis_of_the_its(self):
+        its, manifest = PAIRS["ITS3-ITS4"], {"id": "unite", "gene": "ITS", "files": {"whole": {"sintax_mb": 900, "length": {"middle": 550}, "domains": {
+            "Fungi": 9, "Viridiplantae": 3}}}}
+        job = analysis.Job("x", [self.sample([self.pair(its.forward, its.reverse, length=250) for _ in range(20)])], Settings(its), Path("ref"), self.folder,
+                           self.folder, threads=8)
+        job.samples.append(Sample("k", job.samples[0].files, control=True))
+
+        class Room:
+            free = 500 << 30
+        with mock.patch.object(analysis, "available_mb", return_value=8000), mock.patch.object(analysis, "planning_room", return_value=Room), \
+                mock.patch.object(analysis, "disk_room", return_value=Room), mock.patch.object(analysis, "charts_here", return_value=True), \
+                mock.patch.object(analysis, "itsx_here", return_value=True) as perl:
+            def said():
+                found = analysis.ready(job, manifest, lambda: None)
+                return [str(text) for text in found.problems], [str(text) for text in found.warnings]
+            problems, warnings = said()
+            self.assertEqual((problems, len(warnings)), ([], 1))        # it is compared whole, and nobody is told to cut it
+            self.assertIn("Pairs with more than 450 letters between the primers cannot be merged", warnings[0])
+            manifest["files"]["whole"]["domains"] = {"Fungi": 12}
+            self.assertIn("unite has only fungi", said()[1][-1])
+            first, *others = job.samples                # a letter more or less is said once, with the smallest number
+            job.samples = [first, *(self.sample([self.pair(its.forward, its.reverse, length=length) for _ in range(20)], name=f"l{length}")
+                                    for length in (251, 249, 252, 220)), *others]
+            self.assertEqual([text.partition(" letters")[0][-3:] + text.partition(":")[2] for text in said()[1] if "cannot be merged" in text],
+                             ["448 s, l251, l249, l252, k", "390 l220"])
+            job.samples = [first, *others]
+            perl.return_value = False
+            self.assertIn("ITSx needs it", said()[0][0])
+            job.settings = Settings(its, genes_cut=False)
+            self.assertEqual(said()[0], [])
+            perl.return_value, job.settings, job.memory_mb = True, Settings(its), 1000
+            self.assertIn("The analysis needs about 1.1 GiB of memory", said()[0][0])
+            manifest["gene"] = "18S"
+            with self.assertRaisesRegex(GenusError, "copy the ITS, and the reference is of the 18S"):
+                analysis.ready(job, manifest, lambda: None)
 
     def test_groups_that_are_known_by_their_runs(self):
         def said(*given):
@@ -348,9 +566,12 @@ class AccountTests(unittest.TestCase):
     def found(self, **settings) -> Found:
         self.write()
         settings = Settings(V34, **settings)
-        found = route.read_found(self.folder, self.samples, settings)
+        found = self.read(settings)
         tables.take_out(found, self.samples, settings)
         return found
+
+    def read(self, settings: Settings) -> Found:
+        return route.read_found(self.folder, self.samples, settings, RANKS)
 
     def test_every_read_is_counted_once(self):
         found = self.found()
@@ -360,9 +581,16 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(found.pool, {"different sequences": 15, "too rare": 9, "reads of the too rare": 27})
         for place, sample in enumerate(self.samples):
             counts = sample.counts
-            self.assertEqual(counts["reads"], counts["kept"] + sum(counts[key] for key, _ in tables.LEFT))
+            self.assertEqual(counts["reads"], counts["kept"] + sum(counts[key] for key, _ in tables.left(Settings(V34))))
             self.assertEqual((counts["not merged"], counts["poor"], counts["near nothing"], counts["chimeras"]), (40, 20, 5, self.READS["ASV9"][place]))
         self.assertEqual([sample.counts["kept"] for sample in self.samples], [521, 312, 30])
+
+    def test_repeats_in_small_letters_are_letters_as_the_others(self):
+        """VSEARCH's step of denoising writes them so."""
+        path, before = self.folder / "asv.fa", [asv.letters for asv in self.found().asvs]
+        path.write_text(path.read_text().replace("AAA", "aaa"))
+        self.assertIn("aaa", path.read_text())
+        self.assertEqual([asv.letters for asv in self.found().asvs], before)
 
     def test_filters_are_asked_for_and_each_asv_leaves_for_one_reason(self):
         found = self.found(organelles=False, other_domains=False)
@@ -375,23 +603,41 @@ class AccountTests(unittest.TestCase):
         self.assertEqual([asv.name for asv in found.asvs if asv.gone == "contaminant"], ["ASV8"])
         self.assertFalse(tables.more_in_controls(found.asvs[0], [], [0, 1]))
 
+    def test_names_that_were_to_be_left_out(self):
+        def gone(names, **settings):
+            self.setUp()
+            found = self.found(leave_out=names, **settings)
+            return {asv.name for asv in found.asvs if asv.gone == "by name"}, tables.of_no_asv(found, Settings(V34, leave_out=names))
+        self.assertEqual(gone("Lactobacillaceae"), ({"ASV1"}, []))
+        self.assertEqual(gone(" bacillota,, archaea , "), ({"ASV1", "ASV7", "ASV8"}, []))       # as people write; an ASV of two of them leaves once
+        self.assertEqual(gone("Bacillota，Archaea、Nobody"), ({"ASV1", "ASV7", "ASV8"}, ["Nobody"]))
+        self.assertEqual(gone("Lactobacillus, Apis mellifera"), (set(), ["Lactobacillus", "Apis mellifera"]))      # a support of 0.79 is no name
+        self.assertEqual(gone("chloroplast"), (set(), []))          # it has left already, for what it is
+        self.assertEqual(gone("chloroplast", organelles=False), ({"ASV2"}, []))
+        self.assertEqual(gone("Bacill, -, bacillota x"), (set(), ["Bacill", "-", "bacillota x"]))       # a name is a whole one
+        self.assertEqual(gone(" , "), (set(), []))
+        self.assertEqual(sum(sample.counts["by name"] for sample in self.samples), 0)
+        self.assertEqual((route.as_compared(" Apis  mellifera"), route.as_compared("Apis_mellifera")), ("apis_mellifera",) * 2)
+        asv = Asv("ASV1", "ACGT", [("domain", "Eukaryota:plas", 1.0), ("supergroup", "Archaeplastida:plas", 1.0)], [1])
+        self.assertEqual(tables.called(asv, Settings(PAIRS["18S-V4"])), {"eukaryota:plas", "eukaryota", "archaeplastida:plas", "archaeplastida"})
+
     def test_numbers_that_do_not_agree_stop_the_analysis(self):
         self.write()
         settings = Settings(V34)
         self.samples[0].counts["good"] -= 6             # more reads counted than there are
         with self.assertRaisesRegex(RuntimeError, "more reads were counted than there are"):
-            route.read_found(self.folder, self.samples, settings)
+            self.read(settings)
         self.samples[0].counts["good"] += 7             # one lost between the samples and all together
         with self.assertRaisesRegex(RuntimeError, "Reads were lost"):
-            route.read_found(self.folder, self.samples, settings)
+            self.read(settings)
         self.samples[0].counts["good"] -= 1
-        found = route.read_found(self.folder, self.samples, settings)
+        found = self.read(settings)
         self.samples[1].counts["reads"] += 1
         with self.assertRaisesRegex(RuntimeError, "do not add up"):
             tables.take_out(found, self.samples, settings)
         (self.folder / "chimeras.fa").write_text("")
         with self.assertRaisesRegex(RuntimeError, "sequences that are not there"):
-            route.read_found(self.folder, self.samples, settings)
+            self.read(settings)
 
     def test_a_table_or_a_naming_cut_short_stops_the_analysis(self):
         """A file of a step written to the end of the disk, or a program killed as it wrote: the reads after the
@@ -406,18 +652,18 @@ class AccountTests(unittest.TestCase):
                               "fewer than no reads")):
             (self.folder / "table.tsv").write_text("\n".join(broken) + "\n", encoding="ascii")
             with self.assertRaisesRegex(RuntimeError, said):
-                route.read_found(self.folder, self.samples, settings)
+                self.read(settings)
         self.write()
         said = (self.folder / "taxonomy.tsv").read_text(encoding="utf-8").splitlines()
         for broken, message in ((said[:-1], "did not name every sequence"), (said + [said[0]], "names ASV1")):
             (self.folder / "taxonomy.tsv").write_text("\n".join(broken) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, message):
-                route.read_found(self.folder, self.samples, settings)
+                self.read(settings)
 
     def test_names_read_otherwise_than_sintax_cut_them_stop_the_analysis(self):
         self.write(names=["ASV1;size=800\td:Bacteria(1.00),p:Bacillota(0.90)\t+\td:Bacteria"])
         with self.assertRaisesRegex(RuntimeError, "read in two ways"):
-            route.read_found(self.folder, self.samples, Settings(V34))
+            self.read(Settings(V34))
 
     def test_a_share_printed_like_the_support_counts_as_sintax_counted_it(self):
         """SINTAX prints two digits of a share and compares the whole of it: 43 draws of 54 are printed 0.80 and are below
@@ -430,21 +676,21 @@ class AccountTests(unittest.TestCase):
             rest = [line.rpartition("\t")[0] + "\t" + ",".join(f"{letter}:{name}" for letter, name in route.accepted_names(
                 self.places(line.split("\t")[1]), support)) for line in rest]
             (self.folder / "taxonomy.tsv").write_text("\n".join([voted + accepted, *rest]) + "\n", encoding="utf-8")
-            asv = route.read_found(self.folder, self.samples, Settings(V34, support=support)).asvs[0]
+            asv = self.read(settings := Settings(V34, support=support)).asvs[0]
             with self.subTest(support=support, accepted=accepted):
-                self.assertEqual(",".join(f"{letter}:{name}" for letter, name in route.names_that_count(asv.places, support)), accepted)
+                self.assertEqual(",".join(f"{rank[0]}:{name}" for rank, name in route.names_that_count(asv, settings)), accepted)
                 self.assertEqual([f"{share:.2f}" for _, _, share in asv.places], ["1.00", "0.80", "0.80", "0.40"])   # as SINTAX prints them
         for support, accepted in ((0.8, "d:Bacteria,p:Bacillota,c:Bacilli,o:Bacillales"), (0.79, "d:Bacteria"), (0.81, "d:Bacteria,p:Bacillota"),
                                   (0.8, "d:Bacteria,c:Bacilli")):
             self.write(names=[voted + accepted])
             with self.subTest(support=support, accepted=accepted), self.assertRaisesRegex(RuntimeError, "read in two ways"):
-                route.read_found(self.folder, self.samples, Settings(V34, support=support))
+                self.read(Settings(V34, support=support))
 
     def test_a_name_counts_until_the_first_rank_below_the_support(self):
-        places = [("d", "Bacteria", 1.0), ("p", "Bacillota", 0.79), ("g", "Bacillus", 0.99)]
-        self.assertEqual(route.accepted_names(places, 0.8), [("d", "Bacteria")])
-        self.assertEqual(tables.named(Asv("x", "A", places, []), 0.8), ("Bacteria", "domain", ("phylum", "Bacillota", 0.79)))
-        self.assertEqual(tables.named(Asv("x", "A", [], []), 0.8), ("", "", None))
+        places = [("domain", "Bacteria", 1.0), ("phylum", "Bacillota", 0.79), ("genus", "Bacillus", 0.99)]
+        self.assertEqual(route.accepted_names(places, 0.8), [("domain", "Bacteria")])
+        self.assertEqual(tables.named(Asv("x", "A", places, []), Settings(V34)), ("Bacteria", "domain", ("phylum", "Bacillota", 0.79)))
+        self.assertEqual(tables.named(Asv("x", "A", [], []), Settings(V34)), ("", "", None))
 
     def test_the_tables(self):
         found, out = self.found(), self.folder / "one"
@@ -504,15 +750,219 @@ class AccountTests(unittest.TestCase):
             self.assertEqual([cells[name][title] for title in ("name", "rank", "next_name_below_0.8", "species (not confirmed)", "species_support")],
                              ["Lactobacillus", "genus", "", "Lactobacillus apis", support])
         self.assertNotIn("apis", "".join(path.read_text(encoding="utf-8") for path in out.rglob("*.tsv") if path.name != "taxonomy.tsv"))
-        self.assertEqual([str(name) for name, _, _ in tables.by_rank(found, self.samples, "genus", 0.8)], ["Lactobacillus", "Methanobacteriota, genus unknown"])
+        self.assertEqual([str(name) for name, _, _ in tables.by_rank(found, self.samples, "genus", Settings(V34))], ["Lactobacillus", "Methanobacteriota, genus unknown"])
 
     def test_asvs_without_a_name_are_not_lost_from_the_taxa(self):
         found = self.found(other_domains=False)
-        self.assertEqual([(str(name), path) for name, path, _ in tables.by_rank(found, self.samples, "phylum", 0.8)],
+        self.assertEqual([(str(name), path) for name, path, _ in tables.by_rank(found, self.samples, "phylum", Settings(V34))],
                          [("Bacillota", "Bacteria; Bacillati; Bacillota"), ("Methanobacteriota", "Archaea; Methanobacteriati; Methanobacteriota"),
                           ("no name", ""), ("Eukaryota, phylum unknown", "Eukaryota")])
-        for rank in tables.TABLE_RANKS:
+        for rank in {*RANKS.values(), *PR2_RANKS.values()} - {"domain", "kingdom"}:
             self.assertEqual(tables.without(rank, "X").shown("en"), f"X, {rank} unknown")
+
+
+class OtherGenesTests(unittest.TestCase):
+    """The account and the names of the ITS and the 18S, where they are not those of the 16S."""
+    ITS = {letter: rank for letter, rank in RANKS.items() if letter != "d"}
+    FUNGUS = "k:Fungi(1.00),p:Ascomycota(1.00),c:Dothideomycetes(1.00),o:Pleosporales(1.00),f:Pleosporaceae(0.99),g:Alternaria({}),s:{}({})"
+
+    def account(self, pair, ranks, names, reads, *, near=(), region=(), **settings):
+        """(what is found, the samples, the settings, the folder) of ASVs with these names; `region`: reads in which ITSx found nothing."""
+        folder, settings = in_folder(self), Settings(PAIRS[pair], **settings)
+        samples = [Sample(f"s {place}", (Path("a"), Path("b"))) for place in range(2)]
+        for place, sample in enumerate(samples):
+            good = sum(row[place] for row in reads.values()) + (region[place] if region else 0)
+            sample.counts.update({"reads": good + 7, "primers": good + 3, "too short": 0, "no primers": 4, "merged": good + 1, "good": good})
+        size = {name: sum(row) for name, row in reads.items()}
+        said = [f"{name};size={size[name]}\t{voted}\t+\t" + ",".join(f"{letter}:{one}" for letter, one in route.accepted_names(AccountTests.places(voted), 0.8))
+                for name, voted in names.items()]
+        for name, rows in (("table.tsv", ["#OTU ID\ts1\ts2", *(f"{name}\t{row[0]}\t{row[1]}" for name, row in reads.items())]), ("taxonomy.tsv", said),
+                           ("asv.fa", [f">{name};size={size[name]}\nACGT" for name in names]), ("chimeras.fa", []), ("nearest.tsv", near),
+                           ("unique.fa", [f">{name};size={count}\nACGT" for name, count in size.items()]),
+                           ("samples.fa", [f">r1;sample=s{place + 1};size={row[place]}\nACGT" for row in reads.values() for place in (1, 0) if row[place]])):
+            (folder / name).write_text("".join(row + "\n" for row in rows), encoding="utf-8")
+        found = route.read_found(folder, samples, settings, ranks)
+        tables.take_out(found, samples, settings)
+        (folder / "out").mkdir()
+        tables.write_tables(folder / "out", found, samples, settings, "x")
+        return found, samples, settings, folder / "out"
+
+    @staticmethod
+    def rows(path) -> list[dict]:
+        titles, *rows = [line.split("\t") for line in path.read_text(encoding="utf-8").splitlines()]
+        return [dict(zip(titles, row)) for row in rows]
+
+    def test_a_species_of_the_its_is_named_when_the_nearest_sequence_is_of_it_and_near_enough(self):
+        near = "{};size=9\tSH{};tax=k:Fungi,p:Ascomycota,g:Alternaria,s:{};\t{}\t{}"       # the same letters, the length of the alignment
+        names = {"ASV1": self.FUNGUS.format("0.98", "Alternaria_alternata", "0.95"),        # near, and of this species among others
+                 "ASV2": self.FUNGUS.format("0.98", "Alternaria_alternata", "0.95"),        # of this species, but far
+                 "ASV3": self.FUNGUS.format("0.98", "Alternaria_solani", "1.00"),           # the nearest is of another one
+                 "ASV4": self.FUNGUS.format("0.98", "Alternaria_solani", "0.60"),           # not sure
+                 "ASV5": self.FUNGUS.format("0.98", "Alternaria_solani", "0.90"),           # nothing near at all
+                 "ASV6": "k:Fungi(1.00),p:Ascomycota(1.00)", "ASV7": "k:Viridiplantae(1.00),p:Streptophyta(1.00)", "ASV8": "k:Fungi(0.40)"}
+        reads = {"ASV1": (50, 30), "ASV2": (40, 0), "ASV3": (0, 9), "ASV4": (8, 8), "ASV5": (8, 0), "ASV6": (0, 6), "ASV7": (5, 5), "ASV8": (0, 4)}
+        # 129 of 131 are 98.47 %, which VSEARCH prints as 98.5
+        rows = [near.format("ASV1", 1, "Alternaria_tenuissima", 197, 200), near.format("ASV1", 2, "Alternaria_alternata", 394, 400),
+                near.format("ASV2", 3, "Alternaria_alternata", 129, 131), near.format("ASV3", 1, "Alternaria_alternata", 180, 180),
+                near.format("ASV4", 1, "Alternaria_solani", 200, 200), "ASV5;size=8\t*\t0\t0", "ASV6;size=6\tSH9;tax=k:Fungi,p:Ascomycota;\t99\t100",
+                "ASV7;size=10\t*\t0\t0", "ASV8;size=4\t*\t0\t0"]
+        found, samples, settings, out = self.account("ITS3-ITS4", self.ITS, names, reads, near=rows, region=(11, 2))
+        self.assertEqual([(asv.name, asv.gone) for asv in found.asvs if asv.gone], [("ASV7", "other domain"), ("ASV8", "no domain")])
+        columns = "name", "rank", "next_name_not_sure", "nearest_percent", "nearest", "species_as_near"
+        self.assertEqual({row["asv"]: tuple(row[title] for title in columns) for row in self.rows(out / "taxonomy.tsv")}, {
+            "ASV1": ("Alternaria_alternata", "species", "", "98.50", "Alternaria_alternata", "2"),
+            "ASV2": ("Alternaria", "genus", "species Alternaria_alternata (0.95)", "98.47", "Alternaria_alternata", "1"),
+            "ASV3": ("Alternaria", "genus", "species Alternaria_solani (1.00)", "100.00", "Alternaria_alternata", "1"),
+            "ASV4": ("Alternaria", "genus", "species Alternaria_solani (0.60)", "100.00", "Alternaria_solani", "1"),
+            "ASV5": ("Alternaria", "genus", "species Alternaria_solani (0.90)", "", "", ""),
+            "ASV6": ("Ascomycota", "phylum", "", "99.00", "Ascomycota", "0"), "ASV7": ("Streptophyta", "phylum", "", "", "", ""),
+            "ASV8": ("", "", "kingdom Fungi (0.40)", "", "", "")})
+        self.assertEqual(sorted(path.stem for path in (out / "taxa").glob("*_reads.tsv")), ["class_reads", "family_reads", "genus_reads", "order_reads", "phylum_reads", "species_reads"])
+        species = {row["species"]: (row["s 0"], row["s 1"]) for row in self.rows(out / "taxa/species_reads.tsv")}
+        self.assertEqual(species, {"Alternaria_alternata": ("50", "30"), "Alternaria, species unknown": ("56", "17"), "Ascomycota, species unknown": ("0", "6")})
+        self.assertEqual([(row["good"], row["with_the_its_region"], row["in_asvs"], row["kept"]) for row in self.rows(out / "reads.tsv")],
+                         [("122", "111", "111", "106"), ("64", "62", "62", "53")])
+        said = {row["what"]: row["reads"] for row in self.rows(out / "filters.tsv")}
+        self.assertEqual((said["no ITS region was found in them, or a shorter one than was asked for"], said["no fungi"], said["not named even to a kingdom"]), ("13", "10", "4"))
+        # the same names when no species is asked for: they stand apart, as with the other genes
+        _, _, settings, out = self.account("ITS3-ITS4", self.ITS, names, reads, region=(11, 2), species_identity=0.0)
+        row = self.rows(out / "taxonomy.tsv")[0]
+        self.assertEqual((row["name"], row["species (not confirmed)"], "nearest" in row, (out / "taxa/species_reads.tsv").exists()),
+                         ("Alternaria", "Alternaria_alternata", False, False))
+
+    def test_the_nearest_that_is_shown_agrees_with_the_name(self):
+        """A yeast that lived on a palm: the palm of the database has its ITS, and stands first in the alphabet."""
+        def path(*names):
+            return dict(zip("kpfgs", names))
+        palm, yeast = path("Viridiplantae", "Streptophyta", "Arecaceae", "Chamaerops", "Chamaerops_humilis"), path("Fungi", "Ascomycota", "Trichomonascaceae", "Starmerella", "Starmerella_apicola")
+        other, short = path("Fungi", "Ascomycota", "Trichomonascaceae", "Starmerella", "Starmerella_bacillaris"), path("Fungi", "Ascomycota", "Trichomonascaceae")
+        for names, own, shown in (([palm, yeast], "kpf", "Starmerella_apicola"), ([palm, yeast], "", "Chamaerops_humilis"), ([short, other], "kpfg", "Starmerella_bacillaris"),
+                                  ([short, other], "kp", "Starmerella_bacillaris"), ([other, yeast, palm, yeast], "kpfg", "Starmerella_apicola"),
+                                  ([other, yeast], "kpfg", "Starmerella_apicola"), ([other, yeast, yeast, palm, palm, palm], "kpfgs", "Starmerella_apicola"), ([short], "k", "Trichomonascaceae")):
+            with self.subTest(names=[list(one.values())[-1] for one in names], own=own):
+                self.assertEqual(route.shown_of(names, {rank: yeast[rank] for rank in own}), shown)
+
+    def test_a_table_of_the_nearest_that_does_not_fit_stops_the_analysis(self):
+        name = self.FUNGUS.format("0.98", "Alternaria_alternata", "0.95")
+        names, reads = {"ASV1": name, "ASV2": name}, {"ASV1": (5, 3), "ASV2": (2, 6)}
+        row, rest = "{};size=8\tSH1;tax=k:Fungi,s:Alternaria_alternata;\t{}\t100", "ASV2;size=8\t*\t0\t0"
+        not_of_all = "did not say what is nearest to every ASV, or named one that is not there"
+        for near, said in (([row.format("ASV1", 99)], not_of_all), ([], not_of_all), ([row.format("ASV1", 99), rest, row.format("ASV3", 99)], not_of_all),
+                           ([row.format("ASV1", 99), rest, row.format("ASV1", 98)], "of different likeness")):
+            with self.subTest(said=said), self.assertRaisesRegex(RuntimeError, said):
+                self.account("ITS3-ITS4", self.ITS, names, reads, near=near)
+
+    def test_a_species_is_named_from_the_very_number_that_was_asked_for(self):
+        """The likeness is a quotient of whole numbers, and the setting is written with a point: neither is a hair above or below the other."""
+        names, reads = {"ASV1": self.FUNGUS.format("0.98", "Alternaria_alternata", "0.95")}, {"ASV1": (5, 3)}
+        for same, length, asked, named, shown in ((991, 1000, 99.1, True, "99.10"), (1982, 2000, 99.1, True, "99.10"), (990, 1000, 99.1, False, "99.00"), (97, 100, 97.0, True, "97.00"),
+                                                  (525, 533, 98.5, False, "98.49"), (199, 200, 99.5, True, "99.50"), (2, 3, 66.6, True, "66.66"), (2, 3, 66.7, False, "66.66"),
+                                                  (1123, 1131, 99.3, False, "99.29"), (300, 300, 100.0, True, "100.00"), (299, 300, 100.0, False, "99.66")):
+            with self.subTest(same=same, length=length, asked=asked):
+                found, *_, out = self.account("ITS3-ITS4", self.ITS, names, reads, species_identity=asked,
+                                              near=[f"ASV1;size=8\tSH1;tax=k:Fungi,s:Alternaria_alternata;\t{same}\t{length}"])
+                self.assertEqual((found.asvs[0].confirmed, self.rows(out / "taxonomy.tsv")[0]["nearest_percent"]), (named, shown))
+
+    def test_what_itsx_gives_back_must_be_parts_of_the_reads(self):
+        folder = in_folder(self)
+        whole, parts = folder / "whole.fa", folder / "samples.fa"
+        whole.write_text(">r1;sample=s1;size=12\nAACCGGTT\n>r2;sample=s1;size=8\nttacgtaa\n>r1;sample=s2;size=3\nGGGCCC\n", encoding="ascii")
+        one, two, three = ">r1;sample=s1;size=12\nCCGG\n", ">r2;sample=s1;size=8\nTACGTA\n", ">r1;sample=s2;size=3\nGGGCCC\n"
+        for text, wanted in ((one + two + three, True), (two, True), (one + three, True), ("", True), (one.replace("=12", "=1") + two, False), (two + one, False),
+                             (one + one, False), (one.replace("CCGG", "CCGA"), False), (one.replace("sample=s1", "sample=s2"), False), (three + three, False)):
+            parts.write_text(text, encoding="ascii")
+            with self.subTest(text=text):
+                self.assertEqual(route.parts_of(whole, parts), wanted)
+        sample = Sample("s", (Path("a"), Path("b")))
+        sample.counts.update(reads=23, primers=23, merged=23, good=23)
+
+        def itsx(*_, share):
+            parts.write_text(one.replace("=12", "=1"), encoding="ascii")
+        with self.assertRaisesRegex(RuntimeError, "is not a part of these reads"):
+            route.region_alone(itsx, folder, [sample], Settings(PAIRS["ITS3-ITS4"]), 1, lambda *_: None)
+
+    def test_itsx_is_not_asked_about_no_reads_and_not_blamed_for_them(self):
+        folder, sample, said = in_folder(self), Sample("s", (Path("a"), Path("b"))), []
+        sample.counts.update(reads=90, primers=40, merged=30, good=0)
+        (folder / "whole.fa").write_bytes(b"")
+
+        def itsx(what, where, program, *arguments, share):
+            said.append(program)
+            (where / "samples.fa").write_bytes(b"")
+        for good, words in ((0, "No sequence has 8 reads in all samples together, so there is nothing to name. Of 90 reads (pairs) 40 had the primers, 30 were merged "
+                                "and 0 were good enough"), (20, "ITSx found no region ITS2 of at least 50 letters in the 20 reads that were good enough")):
+            sample.counts["good"] = good
+            with self.subTest(good=good), self.assertRaises(GenusError) as refused:
+                route.region_alone(itsx, folder, [sample], Settings(PAIRS["ITS3-ITS4"]), 1, lambda *_: None)
+            self.assertIn(words, str(refused.exception))
+        self.assertEqual(said, ["itsx"])
+
+    def test_reads_as_they_are_have_no_step_of_the_region(self):
+        names, reads = {"ASV1": self.FUNGUS.format("0.98", "Alternaria_alternata", "0.95")}, {"ASV1": (5, 3)}
+        for pair, settings in (("BITS-B58S3", {}), ("ITS3-ITS4", {"genes_cut": False})):
+            *_, settings, out = self.account(pair, self.ITS, names, reads, near=["ASV1;size=8\t*\t0\t0"], **settings)
+            self.assertNotIn("with_the_its_region", self.rows(out / "reads.tsv")[0])
+            self.assertFalse([row for row in self.rows(out / "filters.tsv") if "ITS region" in row["what"]])
+            self.assertEqual([title for _, title in report.parts(settings)], [title for title in report.PART_TITLES if title != "no ITS region"])
+
+    def test_the_nine_ranks_of_pr2(self):
+        path = "d:{0}(1.00),k:TSAR{1}(1.00),p:Alveolata{1}(1.00),c:Dinoflagellata{1}(1.00),o:Dinophyceae{1}(1.00),f:Gonyaulacales{1}(1.00),g:Ceratiaceae{1}(0.97)," \
+               "s:Tripos{1}(0.93),t:Tripos_fusus{1}(0.92)"
+        names = {"ASV1": path.format("Eukaryota", ""), "ASV2": path.format("Eukaryota:plas", ":plas"), "ASV3": path.format("Eukaryota:nucl", ":nucl"),
+                 "ASV4": path.format("Eukaryota:mito", ":mito"), "ASV5": "d:Bacteria(1.00)", "ASV6": "d:Eukaryota(0.90),k:TSAR(0.85)", "ASV7": ""}
+        found, samples, settings, out = self.account("18S-V4", PR2_RANKS, names, {name: (10 * number, number) for number, name in enumerate(names, 1)})
+        self.assertEqual({asv.name: asv.gone for asv in found.asvs}, {"ASV1": "", "ASV2": "chloroplast", "ASV3": "nucleomorph", "ASV4": "mitochondria",
+                                                                    "ASV5": "other domain", "ASV6": "", "ASV7": "no domain"})
+        self.assertEqual(tables.table_ranks(found.ranks, settings), ("supergroup", "division", "subdivision", "class", "order", "family", "genus"))
+        self.assertEqual([row["genus"] for row in self.rows(out / "taxa/genus_reads.tsv")], ["TSAR, genus unknown", "Tripos"])
+        row = self.rows(out / "taxonomy.tsv")[0]
+        self.assertEqual((row["name"], row["rank"], row["subdivision"], row["species (not confirmed)"], row["species_support"]),
+                         ("Tripos", "genus", "Dinoflagellata", "Tripos_fusus", "0.92"))
+        _, _, _, out = self.account("18S-V4", PR2_RANKS, names, {name: (10, 1) for name in names}, organelles=False, other_domains=False)
+        self.assertEqual({row["state"] for row in self.rows(out / "taxonomy.tsv")}, {"kept"})
+
+    def test_what_is_not_of_the_organisms_that_are_looked_for(self):
+        cases = (("16S", {"domain": "Bacteria", "order": "Chloroplast"}, "chloroplast"), ("16S", {"domain": "Bacteria", "family": "Mitochondria"}, "mitochondria"),
+                 ("16S", {"domain": "Archaea"}, ""), ("16S", {"domain": "Eukaryota"}, "other domain"), ("16S", {}, "no domain"), ("18S", {"domain": "Eukaryota"}, ""),
+                 ("18S", {"domain": "Eukaryota:apic"}, "chloroplast"), ("18S", {"domain": "Eukaryota:chro"}, "chloroplast"), ("18S", {"domain": "Bacteria"}, "other domain"),
+                 ("ITS", {"kingdom": "Fungi"}, ""), ("ITS", {"kingdom": "Metazoa"}, "other domain"), ("ITS", {"kingdom": "Eukaryota_kgd_Incertae_sedis"}, "other domain"))
+        for gene, names, wanted in cases:
+            with self.subTest(gene=gene, names=names):
+                self.assertEqual(foreign(GENES[gene], names, True, True), wanted)
+                self.assertEqual(foreign(GENES[gene], names, False, False), "")
+                self.assertIn(wanted, {"", *(key for key, _ in GENES[gene].gone)})
+        self.assertEqual(foreign(GENES["18S"], {"domain": "Eukaryota:plas"}, False, True), "")     # a plastid that may stay is of a eukaryote
+
+
+class ProgramsTests(unittest.TestCase):
+    def test_what_a_program_says_of_its_work_is_told(self):
+        said, told = in_folder(self) / "said", []
+        said.write_bytes(b"")
+        with mock.patch.object(tools, "LOOK", 0.01), tools._shares(said, told.append):
+            for text in ("Finding ITS1 3%\r", "Finding ITS1 3%\rFinding ITS1 35%\r", "Finding ITS1 100%\r"):
+                said.write_text(text)
+                limit = time.monotonic() + 30
+                while time.monotonic() < limit and (not told or told[-1] != int(re.findall(r"(\d+)%", text)[-1]) / 100):
+                    time.sleep(0.005)
+        self.assertEqual(told, [0.03, 0.35, 1.0])
+        with tools._shares(said, None):     # nobody asks
+            pass
+
+    def test_a_program_that_linux_ended_is_told_from_one_that_failed(self):
+        """-9: the program itself; 137: one that it had started (hmmsearch under ITSx)."""
+        def ended(code):
+            def run(argv, cwd, stdout, stderr):
+                stderr.write_text("")
+                raise subprocess.CalledProcessError(code, argv)
+            return run
+        programs = object.__new__(tools.Programs)
+        programs._stopped, programs._start = threading.Event(), {"itsx": ["itsx"]}
+        for code, words in ((-9, "Linux ended itsx at the step «cut»: most likely the memory ran out"), (137, "Linux ended itsx at the step «cut»"),
+                            (1, "itsx failed at the step «cut»: exit code 1")):
+            programs.runner = mock.Mock(run=ended(code))
+            with self.subTest(code=code), mock.patch.object(tools.signal, "SIGKILL", 9, create=True), self.assertRaises(GenusError) as refused:
+                programs("cut", in_folder(self), "itsx")
+            self.assertIn(words, str(refused.exception))
 
 
 class CompareTests(unittest.TestCase):
@@ -557,7 +1007,7 @@ class CompareTests(unittest.TestCase):
 
 class FolderTests(unittest.TestCase):
     def test_the_name_of_an_analysis_as_a_folder(self):
-        for name, wanted in (("bees 2026", "bees_2026"), ('Пчёлы: "весна"/осень?', "Пчёлы_весна_осень"), ("  ..", "16S"), ("a" * 80, "a" * 60), ("con/../x", "con_.._x")):
+        for name, wanted in (("bees 2026", "bees_2026"), ('Пчёлы: "весна"/осень?', "Пчёлы_весна_осень"), ("  ..", "MetaGenus"), ("a" * 80, "a" * 60), ("con/../x", "con_.._x")):
             with self.subTest(name=name):
                 self.assertEqual(analysis.folder_name(name), wanted)
 
@@ -702,6 +1152,15 @@ class FolderTests(unittest.TestCase):
             analysis.publish(out / ".staging", out, "x", lambda: None, lambda text, share: None)
 
 
+class ManyLostTests(unittest.TestCase):
+    def test_pairs_that_could_not_be_merged_are_spoken_of(self):
+        def sample(label, primers, lost, files=2, control=False):
+            return Sample(label, tuple(Path(str(number)) for number in range(files)), control=control, counts={"primers": primers, "not merged": lost})
+        said = analysis.many_lost([sample("a", 100, 25), sample("b", 100, 24), sample("c", 100, 90, control=True), sample("d", 100, 0, files=1), sample("e", 0, 0), sample("f", 1000, 600)])
+        self.assertEqual([text.values for text in said], [{"samples": ["a", "f"]}])
+        self.assertEqual(analysis.many_lost([sample("b", 100, 24)]), [])
+
+
 class SamplesTableTests(unittest.TestCase):
     TABLE = "Sample\treads1\treads2\tgroup\trun\tcontrol\nчай 1\ta_R1.fq.gz\ta_R2.fq.gz\t весна  2026 \t1\t\nK\t/data/k 1.fq\t/data/k 2.fq\t\t1\tYes\n"
 
@@ -775,6 +1234,10 @@ class SamplesTableTests(unittest.TestCase):
 
 
 class WordsTests(unittest.TestCase):
+    def test_the_sign_of_a_percentage_is_the_languages_own(self):
+        text = Text("a species only if a sequence of it is at least {share} the same as the ASV", share=Percent(98.5, 1))
+        self.assertEqual((str(text), "98,5\u00a0%" in text.shown("ru"), "98.5%" in text.shown("zh")), ("a species only if a sequence of it is at least 98.5% the same as the ASV", True, True))
+
     def test_numbers_and_lists_are_written_as_the_language_writes_them(self):
         self.assertEqual((number(1234567), number(0.1234, 2), number(1234.5, 1, "ru"), number(0.5, 1, "de")), ("1,234,567", "0.12", "1\u00a0234,5", "0,5"))
         text = Text("{a} · {b} · {c} · {d}", a=[1500, "x", Text("{n} more", n=2000)], b=(0.25, 1), c="1500", d=1500)
@@ -785,27 +1248,31 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(str(Text("{code} {text} {language}", code=1, text="b", language="c")), "1 b c")
 
 
+RANKS_SHOWN = ("phylum", "class", "order", "family", "genus")
+
+
 class ReportTests(unittest.TestCase):
-    def page(self, **changes):
-        counts = {"reads": 100, "primers": 100, "merged": 100, "good": 100, "asvs": 60, "kept": 60, **{key: 0 for key, _ in tables.LEFT}, "chimeras": 40}
-        data = {"name": "<b>bees</b> & </script>", "paired": True, "subtitle": "x", "samples": [
+    def page(self, pair: str = "V3-V4", **changes):
+        settings = Settings(PAIRS[pair])
+        counts = {"reads": 100, "primers": 100, "merged": 100, "good": 100, "region": 100, "asvs": 60, "kept": 60, **{key: 0 for key, _ in tables.left(settings)}, "chimeras": 40}
+        data = {"name": "<b>bees</b> & </script>", "paired": True, "gene": settings.gene, "region": bool(settings.region), "parts": report.parts(settings), "subtitle": "x", "samples": [
             {"label": f"s{number} <i>", "group": "g", "control": 0, "counts": counts, "curve": [[10, 1.0]], "alpha": None} for number in range(2)],
-            "groups": ["g"], "asv_count": 1, "genera": 1, "ranks": {rank: [("Bacillus", "Bacteria; Bacillus", [60, 60])] for rank in tables.TABLE_RANKS},
+            "groups": ["g"], "asv_count": 1, "genera": 1, "ranks": {rank: [("Bacillus", "Bacteria; Bacillus", [60, 60])] for rank in RANKS_SHOWN},
             "notes": [Text("There is no negative control among the samples: what came from the reagents or the air cannot be told from what was in the samples")],
             "krona": True, "compared": [], "depth": 0, "draws": 100, "beta": None, "tests": {}, "controls": None,
-            "asvs": [("ASV1", "Bacillus", "Bacteria; Bacillus", "genus", None, 120, 2)], "how": [(Text("Reference"), "SILVA")], "cite": [], **changes}
+            "asvs": [("ASV1", "Bacillus", "Bacteria; Bacillus", "genus", None, 120, 2, None)], "how": [(Text("Reference"), "SILVA")], "cite": [], **changes}
         return data
 
     def test_what_has_no_name_and_what_is_unsure_are_said_in_the_language(self):
         rows = [(tables.without("genus", "Lactobacillaceae"), "Bacteria; Lactobacillaceae", [60, 60])]
-        page = report.page(self.page(ranks={rank: rows for rank in tables.TABLE_RANKS}, asvs=[
-            ("ASV1", "Bacillati", "Bacteria; Bacillati", "kingdom", ("phylum", "Bacillota--other", 0.756), 120, 2), ("ASV2", "", "", "", None, 1, 1)]), "ru")
+        page = report.page(self.page(ranks={rank: rows for rank in RANKS_SHOWN}, asvs=[
+            ("ASV1", "Bacillati", "Bacteria; Bacillati", "kingdom", ("phylum", "Bacillota--other", 0.756), 120, 2, None), ("ASV2", "", "", "", None, 1, 1, None)]), "ru")
         numbers = json.loads(re.search(r'id="numbers">(.*?)</script>', page, re.S)[1])
         self.assertEqual(numbers["ranks"]["genus"][0]["name"], "Lactobacillaceae, \u0440\u043e\u0434 \u043d\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u0435\u043d")
         self.assertRegex(page, r"\(kingdom\)</td><td class=\"t\">[^<]*\(phylum\): Bacillota--other \(0,76\)</td>")
         self.assertNotIn("SILVA adds --other", page)
         self.assertEqual(report.page(self.page()).count("SILVA adds --other"), 0)       # only where such a name is in the chart
-        named = {rank: [("Bacillus--other", "Bacteria; Bacillus--other", [60, 60])] for rank in tables.TABLE_RANKS}
+        named = {rank: [("Bacillus--other", "Bacteria; Bacillus--other", [60, 60])] for rank in RANKS_SHOWN}
         self.assertEqual(report.page(self.page(ranks=named)).count("SILVA adds --other"), 1)
 
     def test_the_page_is_whole_in_every_language_and_keeps_names_as_text(self):
@@ -819,6 +1286,25 @@ class ReportTests(unittest.TestCase):
                 self.assertEqual(page.count("</script>"), page.count("<script"))
                 self.assertNotRegex(page, r"https?://(?!doi\.org|www\.w3\.org)[^\"<]*\.(js|css|woff)")      # nothing from the internet
 
+    def test_each_gene_has_its_own_page(self):
+        title = {gene: GENES[gene].title.shown("en") for gene in GENES}
+        for pair, gene in (("V3-V4", "16S"), ("18S-V4", "18S"), ("ITS3-ITS4", "ITS"), ("BITS-B58S3", "ITS")):
+            settings = Settings(PAIRS[pair])
+            ranks = tables.table_ranks(({"16S": RANKS, "18S": PR2_RANKS}.get(gene) or OtherGenesTests.ITS).values(), settings)
+            page = report.page(self.page(pair, ranks={rank: [("X", "Y; X", [60, 60])] for rank in ranks}, asvs=[
+                ("ASV1", "X", "Y; X", "genus", ("species", "X z", 0.7), 120, 2, (98.5, "X z", 1) if gene == "ITS" else None),
+                ("ASV2", "X", "Y; X", "genus", None, 60, 1, (99.0, "X <w>", 3) if gene == "ITS" else None)]))
+            numbers = json.loads(re.search(r'id="numbers">(.*?)</script>', page, re.S)[1])
+            with self.subTest(pair=pair):
+                self.assertEqual([one for one in title.values() if one in page], [title[gene]])
+                self.assertEqual((numbers["rank"], list(numbers["titles"])), ("genus", list(ranks)))
+                self.assertEqual("species" in ranks, gene == "ITS")
+                self.assertEqual([("with the ITS region" in page), ("ITSx. Methods" in page), "no ITS region" in [part["name"] for part in numbers["parts"]]],
+                                 [pair == "ITS3-ITS4"] * 3)
+                self.assertEqual([said in page for said in ("X z (98.50%)<", "X &lt;w&gt; (99.00%); species as near: 3<")], [gene == "ITS"] * 2)
+                self.assertEqual(all(limit.shown("en") in html.unescape(page) for limit in GENES[gene].limits), True)
+                self.assertEqual({key for part in numbers["parts"] for key in part["keys"]}, {"kept", *(key for key, _ in tables.left(settings))})
+
     def test_controls_in_which_nothing_was_found(self):
         told = "No ASV has a read in the controls"
         self.assertIn(told, report.page(self.page(controls={"labels": ["water"], "rows": []})))
@@ -829,9 +1315,10 @@ class ReportTests(unittest.TestCase):
         said = set(re.findall(r'\bsay\("([^"]+)"', report.SCRIPT))
         for choice in re.findall(r"\bsay\(\{([^}]*)\}\[", report.SCRIPT):
             said |= set(re.findall(r':\s*"([^"]+)"', choice))
-        self.assertGreater(len(said), 10)
+        self.assertGreater(len(said), 5)
         self.assertEqual(said - set(report.SCRIPT_TEXTS), set())
-        self.assertEqual(set(report.SCRIPT_TEXTS) - said, {title for _, title in report.PARTS} | set(report.ONE_FILE.values()) | set(report.METRICS.values()))
+        self.assertEqual(set(report.SCRIPT_TEXTS) - said, {*report.PART_TITLES, *report.ONE_FILE.values(), *report.RANK_TITLES.values(), *report.METRICS.values()})
+        self.assertLessEqual({*RANKS.values(), *PR2_RANKS.values()}, set(report.RANK_TITLES))
 
     def test_reads_in_one_file_leave_for_their_length_too_and_the_page_says_so(self):
         parts = {paired: [part["name"] for part in json.loads(re.search(r'id="numbers">(.*?)</script>', report.page(self.page(paired=paired)), re.S)[1])["parts"]]
@@ -894,7 +1381,17 @@ class CommandLineTests(unittest.TestCase):
     def test_the_users_own_primers_beside_known_ones(self):
         args = cli.parser().parse_args(["cut-reference", "--reference", "x", "--pair", "V4", "--pair", "custom", "--forward", "ACGTACGTACGT", "--reverse",
                                         "TTTTACGTACGT", "--shortest", "100", "--longest", "200"])
-        self.assertEqual([cli.chosen_pair(args, key).key for key in args.pair], ["V4", "custom"])
+        self.assertEqual([(pair := cli.chosen_pair(args, key, "16S")).key + pair.gene for key in args.pair], ["V416S", "custom16S"])
+        self.assertEqual([cli.chosen_pair(args, key, "18S").gene for key in args.pair], ["16S", "18S"])      # of which the reference is
+
+    def test_the_users_own_primers_of_the_its(self):
+        line = ["check", "--reference", "x", "-1", "a.fq", "--pair", "custom", "--forward", "ACCTGCGGARGGATC", "--reverse", "GAGATCCRTTGYTRAAAGTT", "--shortest", "50",
+                "--longest", "650"]
+        with self.assertRaisesRegex(GenusError, "need the region between them"):
+            cli.chosen_pair(cli.parser().parse_args(line), "custom", "ITS")
+        for more, beside in (([], "ITS1"), (["--at-the-ends"], "")):
+            pair = cli.chosen_pair(cli.parser().parse_args([*line, "--region", "ITS1", *more]), "custom", "ITS")
+            self.assertEqual((pair.gene, pair.region, pair.beside), ("ITS", "ITS1", beside))
 
     def test_a_cut_that_is_there_is_refused_in_words(self):
         """With two cuts of these letters there was no name left for a third, and the command ended with a trace."""
@@ -904,8 +1401,9 @@ class CommandLineTests(unittest.TestCase):
         args = cli.parser().parse_args(["cut-reference", "--reference", "x", "--pair", "custom", "--forward", letters["forward"], "--reverse",
                                         letters["reverse"], "--shortest", "100", "--longest", "200"])
         refused = GenusError("The reference {name} is cut for these primers already", name="x")
-        with mock.patch.object(cli, "one_reference", return_value=(Path("x"), {"files": files})), mock.patch.object(cli, "programs"), \
-                mock.patch.object(cli.reference, "load", return_value={"files": files}), \
+        manifest = {"gene": "16S", "files": files}
+        with mock.patch.object(cli, "one_reference", return_value=(Path("x"), manifest)), mock.patch.object(cli, "programs"), \
+                mock.patch.object(cli.reference, "load", return_value=manifest), \
                 mock.patch.object(cli.reference, "add_cut", side_effect=refused), self.assertRaisesRegex(GenusError, "cut for these primers already"):
             cli.command_cut(args)
 

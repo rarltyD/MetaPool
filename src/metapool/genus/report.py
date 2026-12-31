@@ -10,35 +10,37 @@ from __future__ import annotations
 from collections.abc import Callable
 import html
 
-from metapool.genus import NAME
+from metapool.genus import NAME, tables
+from metapool.genus.route import Settings
 from metapool.genus.words import Text, number
 from metapool.gui.i18n import DECIMAL_COMMA, percent, percent_sign
 from metapool.results import look
 from metapool.results.compare_chart import embed_json
 
-RANK_TITLES = {"phylum": "Phylum", "class": "Class", "order": "Order", "family": "Family", "genus": "Genus"}     # to choose from
-RANK_NAMES = {"domain": "Domain", "kingdom": "Kingdom", **RANK_TITLES, "species": "Species"}
-# The steps at which reads leave, as the chart shows them: (keys of Sample.counts, title).
-PARTS = ((("kept",), "kept"), (("no primers", "too short"), "no primers"), (("not merged",), "not merged"),
-         (("poor",), "too many errors"), (("chimeras",), "chimeras"), (("near nothing",), "near no ASV"),
-         (("chloroplast", "mitochondria", "other domain", "no domain", "few reads", "contaminant"), "left out by the filters"))
+RANK_TITLES = {"domain": "Domain", "supergroup": "Supergroup", "division": "Division", "subdivision": "Subdivision", "kingdom": "Kingdom",
+               "phylum": "Phylum", "class": "Class", "order": "Order", "family": "Family", "genus": "Genus", "species": "Species"}
+PART_TITLES = ("kept", "no primers", "not merged", "too many errors", "no ITS region", "chimeras", "near no ASV", "left out by the filters")
 ONE_FILE = {"too many errors": "too many errors or another length"}  # of reads in one file, which are not merged: step 3 looks at the length too
 METRICS = {"bray-curtis": "Bray–Curtis: by the numbers of reads", "jaccard": "Jaccard: by the ASVs alone"}
 SCRIPT_TEXTS = ("the rest", "Reads", "ASVs", "Axis {number}: {share} of the differences", "compared at {count} reads",
-                "Negative controls", "No group", *(title for _, title in PARTS), *ONE_FILE.values(), *RANK_TITLES.values(), *METRICS.values())
+                "Negative controls", "No group", *PART_TITLES, *ONE_FILE.values(), *RANK_TITLES.values(), *METRICS.values())
 SHOWN_TAXA, SHOWN_ASVS, SHOWN_DISTANCES = 40, 300, 40
-# What such an analysis cannot say, whoever makes it.
-LIMITS = (
-    "Shares are of reads, not of cells: some bacteria have one copy of this gene and some more than ten, and the primers do not "
-    "copy all of them equally well.",
-    "An ASV is a sequence, not a species: one bacterium may have several, and several bacteria may share one.",
-    "Names go down to the genus. A piece of this gene seldom tells species apart; the species in the tables are not confirmed.")
 CITATIONS = {
     "cutadapt": "Martin M. (2011) EMBnet.journal 17:10–12. doi:10.14806/ej.17.1.200",
     "vsearch": "Rognes T. et al. (2016) PeerJ 4:e2584. doi:10.7717/peerj.2584",
     "unoise": "Edgar R. C. (2016) UNOISE2. bioRxiv 081257. doi:10.1101/081257",
     "uchime": "Edgar R. C. (2016) UCHIME2. bioRxiv 074252. doi:10.1101/074252",
     "sintax": "Edgar R. C. (2016) SINTAX. bioRxiv 074161. doi:10.1101/074161"}
+CITED_FOR_THE_REGION = ("Bengtsson-Palme J. et al. (2013) ITSx. Methods Ecol. Evol. 4:914–919. doi:10.1111/2041-210X.12073",
+                        "Eddy S. R. (2011) HMMER. PLoS Comput. Biol. 7:e1002195. doi:10.1371/journal.pcbi.1002195")
+
+
+def parts(settings: Settings) -> list[tuple[tuple[str, ...], str]]:
+    """The steps at which reads leave, as the chart shows them: (keys of Sample.counts, title)."""
+    keys = (("kept",), ("no primers", "too short"), ("not merged",), ("poor",), ("no region",), ("chimeras",), ("near nothing",),
+            tables.taken_out(settings))
+    return [(which, title) for which, title in zip(keys, PART_TITLES) if which != ("no region",) or settings.region]
+
 
 STYLE = look.AS_BROWSER + """:root{--heat:37,125,224;--rest:#b4b4b4;
 --c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647}
@@ -204,8 +206,8 @@ function heat(share, digits) {
   return make("td", {"class": "n", style: "background:rgba(var(--heat)," + (0.55 * Math.min(1, Math.max(0, share))).toFixed(3) + ")"}, digits);
 }
 
-/* --- which bacteria ------------------------------------------------------------------------------------------------ */
-var rank = "genus";
+/* --- who is there -------------------------------------------------------------------------------------------------- */
+var rank = D.rank;
 function composition() {
   var taxa = D.ranks[rank], first = taxa.slice(0, HUES.length), all = S.map(function (one) { return one.counts.kept; });
   var parts = first.map(function (one, place) { return {key: "t" + place, name: one.name, colour: hue(HUES[place])}; });
@@ -216,7 +218,7 @@ function composition() {
       shares.push(all[index] ? Math.max(0, 1 - first.reduce(function (sum, one) { return sum + one.reads[index]; }, 0) / all[index]) : 0);
     return shares;
   }, say("Reads"));
-  var head = make("tr", {}, [make("th", {}, say({phylum: "Phylum", "class": "Class", order: "Order", family: "Family", genus: "Genus"}[rank]))]
+  var head = make("tr", {}, [make("th", {}, say(D.titles[rank]))]
     .concat(order.map(function (index) { return make("th", {"class": "n"}, S[index].label); })));
   document.getElementById("bacteria-table").replaceChildren(make("table", {}, [make("thead", {}, head), make("tbody", {}, taxa.map(function (one) {
     return make("tr", {}, [make("td", {"class": "t", title: one.path}, one.name)].concat(order.map(function (index) {
@@ -408,7 +410,7 @@ draw();
 
 
 def page(data: dict, language: str = "en") -> str:
-    """The page. `data` is what analysis.py puts together: samples, ranks, asvs, controls, beta, tests, notes, how."""
+    """The page. `data` is what analysis.py puts together: the gene, samples, ranks, asvs, controls, beta, tests, notes, how."""
     def say(text: str, **values) -> str:
         return html.escape(Text(text, **values).shown(language))
 
@@ -433,15 +435,16 @@ def page(data: dict, language: str = "en") -> str:
     facts = [(say("Samples"), show(len(samples))), (unit, show(total)),
              (say("Kept"), share(sum(sample["counts"]["kept"] for sample in samples), total)), (say("ASVs"), show(data["asv_count"])),
              (say("Genera"), show(data["genera"]))]
+    ranks = list(data["ranks"])
     parts = [f'<h1>{html.escape(data["name"])}</h1>', f'<p class="sub">{html.escape(data["subtitle"])}</p>',
              '<div class="numbers">' + "".join(f"<div><b>{value}</b>{title}</div>" for title, value in facts) + "</div>"]
     if data["notes"]:
         parts.append('<div class="note">' + "".join(f"<p>{html.escape(note.shown(language))}</p>" for note in data["notes"]) + "</div>")
     parts.append("<noscript><p>" + say("The charts need JavaScript; the tables of the folder hold the same numbers.") + "</p></noscript>")
 
-    parts.append(_section(say("Bacteria in the samples"),
+    parts.append(_section(html.escape(data["gene"].title.shown(language)),
         say("Each bar is one sample; the parts are shares of its kept reads. The most frequent have a colour, the others are together."),
-        '<div class="choice">' + "".join(f'<button type="button" data-rank="{rank}">{say(title)}</button>' for rank, title in RANK_TITLES.items())
+        '<div class="choice">' + "".join(f'<button type="button" data-rank="{rank}">{say(RANK_TITLES[rank])}</button>' for rank in ranks)
         + "</div>", '<div id="bacteria"></div>',
         f'<p class="hint">{say("SILVA adds --other to the name of a group for sequences that it counts to the group, but that stand apart from the branch with its type strain.")}</p>'
         if any("--other" in str(name) for rows in data["ranks"].values() for name, *_ in rows[:SHOWN_TAXA]) else "",
@@ -449,8 +452,8 @@ def page(data: dict, language: str = "en") -> str:
         f'<details><summary>{say("The numbers")}</summary><div class="scroll" id="bacteria-table"></div>'
         f'<p class="hint">{say("The most frequent only; all are in the folder {folder}.", folder="taxa")}</p></details>'))
 
-    account = [("reads", unit), ("primers", say("with primers")), ("merged", say("merged")), ("good", say("good enough")), ("asvs", say("in ASVs")),
-               ("kept", say("kept"))]
+    account = [("reads", unit), ("primers", say("with primers")), ("merged", say("merged")), ("good", say("good enough")),
+               *([("region", say("with the ITS region"))] if data["region"] else []), ("asvs", say("in ASVs")), ("kept", say("kept"))]
     parts.append(_section(say("Where the reads went"),
         say("Each bar is all reads of a sample: how many were kept and at which step the others left."), '<div id="reads"></div>',
         f"<details><summary>{say('The numbers')}</summary>" + table([(say("Sample"), False), *((title, True) for _, title in account),
@@ -470,7 +473,7 @@ def page(data: dict, language: str = "en") -> str:
     parts.append(_section(say("How diverse each sample is (alpha diversity)"), *kinds))
 
     if data["beta"]:
-        alike = [say("Samples that lie near each other have similar bacteria."),
+        alike = [say("Samples that lie near each other have similar communities."),
                  '<div class="choice">' + "".join(f'<button type="button" data-metric="{name}">{say(title)}</button>' for name, title in METRICS.items())
                  + "</div>", '<div id="map"></div>', *(_test(name, found, say, language) for name, found in data["tests"].items())]
         if data["tests"]:
@@ -491,22 +494,32 @@ def page(data: dict, language: str = "en") -> str:
                    for name, taxon, reads, others, largest, marked in rows])))
 
     asvs = data["asvs"][:SHOWN_ASVS]
-    parts.append(_section(say("The ASVs"), say("An ASV is one exact sequence of the gene, freed from the errors of the sequencer. Here are the most frequent {count} of {total}.",
+    near = any(nearest for *_, nearest in asvs)
+
+    def nearest_of(alike: float, name: str, species: int) -> str:
+        alike = percent(alike, 2, language)
+        return say("{name} ({share}); species as near: {count}", name=name, share=alike, count=species) if species > 1 else html.escape(f"{name} ({alike})")
+    parts.append(_section(say("The ASVs"), say("An ASV is one exact sequence, freed from the errors of the sequencer. Here are the most frequent {count} of {total}.",
                                              count=len(asvs), total=data["asv_count"]),
         f'<p><input type="search" id="find" placeholder="{say("Find in the table")}" aria-label="{say("Find in the table")}"></p>',
-        table([("ASV", False), (say("Name"), False), (say("Rank"), False), (say("Next name, not sure (support)"), False), (say("Reads"), True), (say("Samples"), True)],
-              [[name, f'<span title="{html.escape(path)}">{html.escape(taxon)}</span>', say(RANK_NAMES[rank]) if rank else "",
-                f"{say(RANK_NAMES[guess[0]])}: {html.escape(guess[1])} ({show(guess[2], 2)})" if guess else "", show(reads), show(there)]
-               for name, taxon, path, rank, guess, reads, there in asvs], "asvs")))
+        table([("ASV", False), (say("Name"), False), (say("Rank"), False), (say("Next name, not sure (support)"), False),
+               *([(say("Nearest in the reference"), False)] if near else []), (say("Reads"), True), (say("Samples"), True)],
+              [[name, f'<span title="{html.escape(path)}">{html.escape(taxon)}</span>', say(RANK_TITLES[rank]) if rank else "",
+                f"{say(RANK_TITLES[guess[0]])}: {html.escape(guess[1])} ({show(guess[2], 2)})" if guess else "",
+                *([nearest_of(*nearest) if nearest else ""] if near else []), show(reads), show(there)]
+               for name, taxon, path, rank, guess, reads, there, nearest in asvs], "asvs")))
 
     parts.append(_section(say("How it was done"), "<dl>" + "".join(
         f"<dt>{html.escape(title.shown(language))}</dt><dd>{html.escape(value.shown(language) if isinstance(value, Text) else value)}</dd>"
-        for title, value in data["how"]) + "</dl>", "".join(f'<p class="hint">{say(text)}</p>' for text in LIMITS),
-        f'<p class="hint">{say("Please cite:")} ' + html.escape("; ".join([*CITATIONS.values(), *data["cite"]])) + "</p>"))
+        for title, value in data["how"]) + "</dl>", "".join(f'<p class="hint">{html.escape(text.shown(language))}</p>' for text in data["gene"].limits),
+        f'<p class="hint">{say("Please cite:")} ' + html.escape("; ".join([*CITATIONS.values(), *(CITED_FOR_THE_REGION if data["region"] else ()), *data["cite"]]))
+        + "</p>"))
 
     numbers = {"comma": language in DECIMAL_COMMA, "percent": percent_sign(language), "texts": {text: Text(text).shown(language) for text in SCRIPT_TEXTS}, "metrics": METRICS,
                "samples": [{key: sample[key] for key in ("label", "group", "control", "counts", "curve", "alpha")} for sample in samples],
-               "groups": data["groups"], "parts": [{"name": title if data["paired"] else ONE_FILE.get(title, title), "keys": keys} for keys, title in PARTS],
+               "groups": data["groups"], "parts": [{"name": title if data["paired"] else ONE_FILE.get(title, title), "keys": keys}
+                                                   for keys, title in data["parts"]],
+               "rank": "genus" if "genus" in ranks else ranks[-1] if ranks else "", "titles": {rank: RANK_TITLES[rank] for rank in ranks},
                "ranks": {rank: [{"name": called(name), "path": path, "reads": reads} for name, path, reads in rows[:SHOWN_TAXA]]
                          for rank, rows in data["ranks"].items()}, "taxa": {rank: len(rows) for rank, rows in data["ranks"].items()},
                "depth": data["depth"], "compared": data["compared"], "beta": data["beta"]}

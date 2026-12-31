@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import no_boxes  # noqa: F401  (a message box nobody expects fails the test)
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.gui import app as gui, shell, start
 from metapool.platform import native
 from metapool.runtime.jobs import JobController

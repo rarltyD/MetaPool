@@ -16,6 +16,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.engines.kaiju import registry
 from metapool.platform.process import HELPER_MARK, ProcessCancelled, stop_left_behind
 from metapool.runtime import helpers
@@ -119,7 +120,7 @@ class OwnPythonTests(unittest.TestCase):
             "src/metapool/runtime/helpers.py",          # python_command itself
             "src/metapool/runtime/wsl_worker.py",       # what the worker says of the Python it runs in; starts nothing
             "src/metapool/gui/start.py",                # the windows run in a Python with Tk: the system's, or Windows' own
-            "scripts/build_cutadapt.py", "scripts/bundle_linux_python.py",       # at a build, with the system's Python
+            "scripts/build_cutadapt.py", "scripts/build_itsx.py", "scripts/bundle_linux_python.py",      # at a build, with the system's Python
             "scripts/verify_windows_portable.py"})                               # Windows
 
 

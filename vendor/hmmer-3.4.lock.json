@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "hmmer",
+  "version": "3.4",
+  "release_date": "2023-08-15",
+  "license": "BSD-3-Clause",
+  "archive": "hmmer-3.4.tar.gz",
+  "url": "https://eddylab.org/software/hmmer/hmmer-3.4.tar.gz",
+  "sha256": "ca70d94fd0cf271bd7063423aabb116d42de533117343a9b27a65c17ff06fbf3",
+  "size_bytes": 19669667,
+  "top_folder": "hmmer-3.4",
+  "used_for": "MetaGenus: hmmsearch, which ITSx runs; no other program of HMMER is taken",
+  "downloaded": "2026-12-30, with the owner's consent; the copy is kept outside the repository"
+}

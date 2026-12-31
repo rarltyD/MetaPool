@@ -64,10 +64,10 @@ class Linux:
 
     package = ""  # the program's folder in src/metapool
 
-    def __init__(self, project_root: Path):
+    def __init__(self, project_root: Path, config: Path | None = None):
         from metapool.platform.wsl_client import load_worker_config
         self.project_root = project_root
-        self.config = load_worker_config(project_root / "wsl-worker.json")
+        self.config = load_worker_config(config or project_root / "wsl-worker.json")
 
     @property
     def name(self) -> str:
@@ -115,6 +115,7 @@ class ProgramWindow:
         start.opening_size(root)
         self.events: queue.Queue = queue.Queue()
         self.process: subprocess.Popen | None = None
+        self._table: Path | None = None         # of the samples, for the command that runs
         self.status = tk.StringVar(root)        # made once: a change of the language builds the window again around it
         self._pending_language: str | None = None
         self._closed = self._failed = self._stopping = False
@@ -343,6 +344,11 @@ class ProgramWindow:
         folder.mkdir(parents=True, exist_ok=True)
         show_file(folder)
 
+    def _drop_table(self) -> None:
+        if self._table is not None:
+            self._table.unlink(missing_ok=True)
+            self._table = None
+
     def close(self) -> None:
         if self.process is not None:
             if not messagebox.askyesno(self.name, t("Work is running. Stop it and close {program}?", program=self.name),
@@ -350,6 +356,7 @@ class ProgramWindow:
                 return
             self.stop()
         self._closed = True
+        self._drop_table()          # nothing hears the end of the command any more
         self.root.destroy()
 
 

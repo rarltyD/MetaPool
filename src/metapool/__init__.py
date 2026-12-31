@@ -1,7 +1,7 @@
 """MetaPool: Kaiju over a database split into parts, with the answer of whole-index Kaiju."""
 import re
 
-__version__ = "1.0"
+__version__ = "1.1"
 
 
 def display_version(version: str | None = None) -> str:

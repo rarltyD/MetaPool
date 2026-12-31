@@ -15,6 +15,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.gui import i18n
 from metapool.results import compare_report
 from metapool.results.compare import compare, read_profile

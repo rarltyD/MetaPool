@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.core.files import staging_directory
 from metapool.core.models import KaijuProfile
 from metapool.engines.kaiju.registry import sha256_file

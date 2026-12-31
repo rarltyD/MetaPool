@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import no_boxes  # noqa: F401  (a message box nobody expects fails the test)
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.cleaner import RESULTS, results_folder
 from metapool.cleaner.provenance import cleaning_folders, find_cleaning
 from metapool.gui import i18n
@@ -62,7 +63,7 @@ class KronaNoteTests(unittest.TestCase):
     def test_totals_need_every_sample_involved_to_be_cleaned(self):
         a = {"records_before": 10, "removed": 4, "kept": 6, "paired": True}
         b = {"records_before": 5, "removed": 1, "kept": 4, "paired": True}
-        self.assertEqual(cleaning_totals([a, b], None), {"before": 15, "removed": 5, "kept": 10, "paired": True})
+        self.assertEqual(cleaning_totals([a, b], None), {"before": 15, "removed": 5, "kept": 10, "trimmed": 0, "paired": True})
         self.assertEqual(cleaning_totals([a, b], 2)["removed"], 1)
         self.assertIsNone(cleaning_totals([a, None], None))
         self.assertEqual(cleaning_totals([a, None], 1)["before"], 10)
@@ -131,6 +132,12 @@ class WindowTests(unittest.TestCase):
         self.assertIn("--per-sample", arguments)
         self.assertTrue((self.root_dir / "MetaCleaner-results").is_dir())
         self.assertFalse(any((self.root_dir / "MetaCleaner-results").iterdir()))  # the samples table lives in work/
+        tables = lambda: list((self.root_dir / "work").glob(".metacleaner-samples-*"))  # noqa: E731
+        self.assertEqual(len(tables()), 1)
+        app.process = None
+        with patch.object(app.root, "destroy"):
+            app.close()
+        self.assertEqual(tables(), [])                      # closed before the command has ended
 
     def test_two_windows_in_one_second_do_not_share_their_samples(self):
         with patch("metapool.cleaner.gui.CleanerApp.refresh_hosts"):
@@ -144,7 +151,7 @@ class WindowTests(unittest.TestCase):
                 arguments = linux.start.call_args.args
                 tables.append(Path(arguments[arguments.index("--samples") + 1]))
         app.process = None
-        self.assertEqual([table.read_text(encoding="utf-8").split("\t")[0] for table in tables], ["mine", "theirs"])
+        self.assertEqual([table.read_text(encoding="utf-8-sig").split("\t")[0] for table in tables], ["mine", "theirs"])
 
     def test_a_sample_whose_name_begins_with_a_remark_mark_is_cleaned_too(self):
         from metapool.cli import read_samples

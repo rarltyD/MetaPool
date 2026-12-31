@@ -14,7 +14,9 @@ import unittest
 from unittest import mock
 
 import no_boxes  # noqa: F401  (a message box nobody expects fails the test)
-from metapool.genus import gui as window, primers, results_folder, samples as sample_table
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
+from metapool.genus import cli, gui as window, primers, results_folder, samples as sample_table
+from metapool.genus.genes import GENES
 from metapool.genus.route import Sample
 from metapool.gui import i18n, program, theme
 from metapool.platform import native
@@ -29,9 +31,13 @@ def cut_entry(key, **more):
     return entry(forward=pair.forward, reverse=pair.reverse, shortest=pair.shortest, longest=pair.longest, **more)
 
 
-REFERENCE = {"id": "silva-144", "name": "SILVA SSU Ref NR 99", "version": "144", "licence": "CC BY 4.0", "source": "https://www.arb-silva.de", "files": {
+REFERENCE = {"id": "silva-144", "gene": "16S", "name": "SILVA SSU Ref NR 99", "version": "144", "licence": "CC BY 4.0", "source": "https://www.arb-silva.de", "files": {
     "whole": entry(sequences=905628), "V3-V4": cut_entry("V3-V4")}}
 CUT = {**REFERENCE, "files": {**REFERENCE["files"], "V4": cut_entry("V4", sequences=627566)}}
+PR2 = {"id": "pr2-5.1.1", "gene": "18S", "name": "PR2 SSU", "version": "5.1.1", "licence": "MIT", "source": "https://github.com/pr2database/pr2database", "files": {
+    "whole": entry(sequences=240000), "18S-V4": cut_entry("18S-V4", sequences=180000)}}
+UNITE = {"id": "unite-all", "gene": "ITS", "name": "UNITE, all eukaryotes", "version": "2026-11-20", "licence": "CC BY 4.0", "source": "https://unite.ut.ee", "files": {
+    "whole": entry(sequences=287095, domains={"Fungi": 185000, "Viridiplantae": 60000})}}
 
 
 def run_record(name: str, when: str, *, samples=(), sequences=None, changed=None) -> dict:
@@ -145,7 +151,7 @@ class WindowTest(unittest.TestCase):
 class StartTests(WindowTest):
     def test_the_first_start_says_what_to_do_and_starts_nothing(self):
         app = self.open(Linux())
-        self.assertIn("No reference is prepared yet", app.reference_text.get())
+        self.assertIn("No reference is prepared for this gene yet", app.reference_text.get())
         for empty, words in ((app.samples_empty, "Add the files of the samples"), (app.references_empty, "No reference is prepared yet"),
                              (app.finished_empty, "No finished analyses yet.")):
             self.assertEqual(empty.winfo_manager(), "place")
@@ -196,7 +202,7 @@ class StartTests(WindowTest):
 
 class PrimerCardTests(WindowTest):
     def choose(self, app, key):
-        app.pair_box.current(list(window.pair_names()).index(key))
+        app.pair_box.current(list(window.pair_names(app.gene.get())).index(key))
         app._choose_pair()
 
     def test_a_reference_that_is_not_cut_for_the_primers_can_be_cut(self):
@@ -229,21 +235,187 @@ class PrimerCardTests(WindowTest):
         self.choose(app, "V3-V4")
         self.assertEqual((app.own_row.winfo_manager(), app._pair_options()), ("", ["--pair", "V3-V4"]))
 
-
     def test_a_reference_is_chosen_on_either_page(self):
         other = {**REFERENCE, "id": "gtdb-226", "name": "GTDB", "version": "226", "files": {"whole": entry(sequences=61000, size_bytes=90 << 20)}}
         app = self.open(Linux(other, REFERENCE))
         self.assertEqual([app.reference_tree.item(row, "values") for row in app.reference_tree.get_children()], [
-            ("GTDB", "226", "gtdb-226", "", "61,000", "CC BY 4.0", "90 MiB"),
-            ("SILVA SSU Ref NR 99", "144", "silva-144", "V3-V4", "905,628", "CC BY 4.0", "0.5 GiB")])
-        self.assertEqual((app.reference_id.get(), app.reference_tree.selection()), ("gtdb-226", ("0",)))
-        app.reference_tree.selection_set("1")
+            ("16S", "GTDB", "226", "gtdb-226", "", "61,000", "CC BY 4.0", "90 MiB"),
+            ("16S", "SILVA SSU Ref NR 99", "144", "silva-144", "V3-V4", "905,628", "CC BY 4.0", "0.5 GiB")])
+        self.assertEqual((app.reference_id.get(), app.reference_tree.selection()), ("gtdb-226", ("gtdb-226",)))
+        app.reference_tree.selection_set("silva-144")
         app.root.update()
-        self.assertEqual((app.reference_id.get(), app.reference_box.get()), ("silva-144", "SILVA SSU Ref NR 99 144 (silva-144)"))
+        self.assertEqual((app.reference_id.get(), app.reference_box.get()), ("silva-144", "SILVA SSU Ref NR 99 144"))
         app.reference_box.current(0)
         app.reference_box.event_generate("<<ComboboxSelected>>")
         app.root.update()
-        self.assertEqual((app.reference_id.get(), app.reference_tree.selection()), ("gtdb-226", ("0",)))
+        self.assertEqual((app.reference_id.get(), app.reference_tree.selection()), ("gtdb-226", ("gtdb-226",)))
+        app._show_references([other, REFERENCE, {**REFERENCE, "id": "silva-again"}])        # two of one name: the short names tell them apart
+        self.assertEqual(app.reference_box["values"], ("GTDB 226", "SILVA SSU Ref NR 99 144 (silva-144)", "SILVA SSU Ref NR 99 144 (silva-again)"))
+
+
+class GeneTests(WindowTest):
+    """The gene is chosen first; what is of the others waits until it is chosen again."""
+
+    def setUp(self):
+        super().setUp()
+        self.linux = Linux(PR2, REFERENCE, UNITE)
+
+    def choose(self, app, gene, key=None):
+        app.gene.set(gene)
+        app._choose_gene()
+        if key:
+            app.pair_box.current(list(window.pair_names(gene)).index(key))
+            app._choose_pair()
+        app.root.update()
+
+    @staticmethod
+    def lines(app) -> set[str]:
+        """The settings that are in the window for the gene."""
+        return {name for name, words in app.setting_words.items() if words.master.winfo_manager()}
+
+    def test_the_window_is_of_the_gene_that_is_chosen(self):
+        app = self.filled()
+        self.assertEqual((app.gene.get(), app.reference_id.get(), app.job_name.get()), ("16S", "silva-144", "16S"))
+        self.assertEqual([button.cget("text") for button in app.gene_row.buttons], ["Bacteria, 16S", "Eukaryotes, 18S", "Fungi, ITS"])
+        self.assertEqual(self.lines(app), {item.name for item in window.OPTIONS if "16S" in item.metadata["genes"]})
+        app.seen, app.said = {0: {"label": "a", "primers": 0.9}}, ([], ["x"])
+        self.choose(app, "ITS")
+        self.assertEqual(app.pair_box["values"], ("ITS1, ITS1F/ITS2", "ITS1, ITS5/ITS2", "ITS1, ITS1/ITS2", "ITS1, BITS/B58S3", "ITS2, ITS3/ITS4", "ITS2, gITS7/ITS4",
+                                                  "ITS2, fITS7/ITS4", "ITS2, ITS86F/ITS4", "ITS2, 5.8S-Fun/ITS4-Fun", "ITS2, ITS3-KYO2/ITS4-KYO3", "whole ITS, ITS1F/ITS4",
+                                                  "Primers of your own"))
+        self.assertEqual((app.pair_key.get(), app.pair_box.get(), app.reference_id.get(), app.reference_box["values"], app.job_name.get()),
+                         ("ITS1F-ITS2", "ITS1, ITS1F/ITS2", "unite-all", ("UNITE, all eukaryotes 2026-11-20",), "ITS"))
+        self.assertEqual((app.reference_text.get(), app.cut_button.winfo_manager()), ("UNITE, all eukaryotes 2026-11-20: 287,095 sequences, compared whole. Licence: CC BY 4.0", ""))
+        self.assertEqual((app.seen, app.said), ({}, ([], [])))              # it was of other primers
+        self.assertEqual(self.lines(app), {item.name for item in window.OPTIONS if "ITS" in item.metadata["genes"]})
+        self.assertEqual({"genes_cut", "shortest_region", "species_identity"} - self.lines(app), set())
+        self.assertNotIn("organelles", self.lines(app))
+        app.pair_box.current(4)
+        app._choose_pair()
+        app.job_name.set("mushrooms")
+        self.choose(app, "18S")
+        self.assertEqual((app.pair_box["values"], app.pair_key.get(), app.reference_id.get(), app.job_name.get()),
+                         (("V4, TAReuk454FWD1/TAReukREV3", "V4, 528F/706R", "V9, 1391F/EukBr", "V9, 1389F/1510R", "V8-V9, V8f/1510r", "Primers of your own"),
+                          "18S-V4", "pr2-5.1.1", "mushrooms"))
+        self.assertIn("180,000 sequences between these primers", app.reference_text.get())
+        self.assertIn("a eukaryote", app.setting_words["other_domains"].cget("text"))
+        self.choose(app, "ITS")             # as it was left
+        self.assertEqual((app.pair_key.get(), app.pair_box.get(), app.reference_id.get()), ("ITS3-ITS4", "ITS2, ITS3/ITS4", "unite-all"))
+        self.assertIn("a fungus", app.setting_words["other_domains"].cget("text"))
+
+    def test_a_gene_without_a_reference_says_so(self):
+        app = self.open(Linux(REFERENCE))
+        self.choose(app, "ITS")
+        self.assertIn("No reference is prepared for this gene yet", app.reference_text.get())
+        self.assertEqual((app.reference_box.get(), app.reference_id.get(), app._reference()), ("", "", None))
+        app.start("run")
+        self.assertEqual(self.said, ["Choose a reference, or prepare one.\nAdd samples."])
+        self.assertEqual(app.references_empty.winfo_manager(), "")          # there is one, of another gene
+
+    def test_settings_of_other_genes_wait_and_are_not_sent(self):
+        app = self.filled()
+        app.options["organelles"].set(False)
+        app.options["draws"].set("50")
+        self.choose(app, "ITS", "ITS3-ITS4")
+        self.assertEqual(app.more_text.get(), "changed: 1")                 # the draws; the organelles are not asked about here
+        app.options["genes_cut"].set(False)
+        app.options["species_identity"].set("97")
+        app.options["shortest_region"].set("oops")
+        app.options["shortest_region"].set("60")
+        self.linux.next = [Process(code=2, errors="no") for _ in range(2)]
+        app.start("run")
+        self.until(app, lambda: app.process is None)
+        self.assertEqual(self.linux.started[0][3:-5], ["--reference", "unite-all", "--pair", "ITS3-ITS4", "--threads", app.threads.get(), "--no-genes-cut", "--shortest-region", "60",
+                                                       "--species-identity", "97.0", "--draws", "50"])
+        cli.parser().parse_args(self.linux.started[0][2:])
+        self.choose(app, "16S")
+        self.assertEqual(app.more_text.get(), "changed: 2")
+        app.start("run")
+        self.until(app, lambda: app.process is None)
+        self.assertEqual(self.linux.started[1][3:-5], ["--reference", "silva-144", "--pair", "V3-V4", "--threads", app.threads.get(), "--no-organelles", "--draws", "50"])
+        app.options["leave_out"].set(" Metazoa,  Apis mellifera ")
+        self.assertEqual((app.more_text.get(), app.setting_words["leave_out"].cget("text")),
+                         ("changed: 3", "Leave out the ASVs with one of these names, commas between them"))      # there is no usual one to tell of
+        self.linux.next = [Process(code=2, errors="no")]
+        app.start("run")
+        self.until(app, lambda: app.process is None)
+        self.assertIn("--leave-out=Metazoa, Apis mellifera", self.linux.started[2])
+        self.assertEqual(cli.parser().parse_args(self.linux.started[2][2:]).leave_out, "Metazoa, Apis mellifera")
+        self.choose(app, "18S")
+        self.assertIn("for example Metazoa", app.setting_words["leave_out"].cget("text"))
+        self.choose(app, "16S")
+        app.usual_button.invoke()                                           # of this gene, and what the genes share
+        self.assertEqual(app.options["leave_out"].get(), "")
+        self.assertEqual((app.options["organelles"].get(), app.options["draws"].get(), app.options["genes_cut"].get()), (True, "100", False))
+
+    def test_primers_of_the_users_own_say_what_is_between_them(self):
+        app = self.open()
+        self.choose(app, "16S", primers.CUSTOM)
+        region, ends = app.own_of_the_its
+        self.assertEqual((region.winfo_manager(), ends.winfo_manager()), ("", ""))
+        for key, value in (("forward", "ACCTGCGGARGGATC"), ("reverse", "GAGATCCRTTGYTRAAAGTT"), ("shortest", "50"), ("longest", "650")):
+            app.own[key].set(value)
+        self.assertNotIn("--region", app._pair_options())
+        self.choose(app, "18S", primers.CUSTOM)
+        self.assertEqual((app._pair().gene, app._pair_options()[-2:]), ("18S", ["--longest", "650"]))
+        self.choose(app, "ITS", primers.CUSTOM)
+        self.assertEqual((region.winfo_manager(), ends.winfo_manager()), ("place", "place"))
+        self.assertEqual((app._pair_options()[-2:], app._pair().beside), (["--region", "ITS1"], "ITS1"))
+        app.own_ends.set(True)
+        self.assertEqual((app._pair_options()[-3:], app._pair().beside), (["--region", "ITS1", "--at-the-ends"], ""))
+        app.own_region.set("ITS2")
+        self.assertEqual(app._pair().region, "ITS2")
+        self.choose(app, "ITS", "ITS3-ITS4")
+        self.assertEqual(app.own_row.winfo_manager(), "")
+
+    def test_a_row_of_another_gene_waits_for_it(self):
+        other = {**UNITE, "id": "unite-fungi", "name": "UNITE, fungi", "files": {"whole": entry(domains={"Fungi": 185347})}}
+        app = self.open(Linux(PR2, REFERENCE, UNITE, other))
+        self.assertEqual([app.reference_tree.item(row, "values")[4] for row in app.reference_tree.get_children()], ["V4", "V3-V4", "compared whole", "compared whole"])
+        app.reference_tree.selection_set("unite-fungi")
+        app.root.update()
+        self.assertEqual((app.gene.get(), app.reference_id.get(), app.reference_tree.selection(), app.reference_about.get()),
+                         ("16S", "silva-144", ("unite-fungi",), "https://unite.ut.ee"))
+        self.assertIn("SILVA", app.reference_box.get())
+        self.choose(app, "ITS")
+        self.assertEqual((app.reference_id.get(), app.reference_box.get()), ("unite-fungi", "UNITE, fungi 2026-11-20"))
+        self.assertIn("The reference unite-fungi has only fungi", app.reference_text.get())
+        self.assertEqual(str(app.reference_words.cget("style")), "Warning.TLabel")
+
+    def test_the_next_start_is_of_the_same_gene(self):
+        app = self.open()
+        self.choose(app, "ITS", primers.CUSTOM)
+        app.own_region.set("ITS2")
+        app.own_ends.set(True)
+        self.choose(app, "18S", "18S-V9")
+        app.close()
+        app = self.open()
+        self.assertEqual((app.gene.get(), app.pair_key.get(), app.reference_id.get(), app.pair_box.get()), ("18S", "18S-V9", "pr2-5.1.1", "V9, 1391F/EukBr"))
+        self.choose(app, "ITS")
+        self.assertEqual((app.pair_key.get(), app.own_region.get(), app.own_ends.get(), app.reference_id.get()), (primers.CUSTOM, "ITS2", True, "unite-all"))
+        app.close()
+        memory = self.folder / "work" / "genus-window.json"
+        kept = json.loads(memory.read_text(encoding="utf-8"))
+        # a file of 1.0 says nothing of the genes; and what is of another gene, or nobody's, is as in a new window
+        for change, wanted in (({**dict.fromkeys(("gene", "others", "own_region", "own_ends")), "pair": "V1-V2"}, ("16S", "V1-V2", "silva-144")), ({"gene": "28S", "pair": "V4"}, ("16S", "V4", "silva-144")),
+                               ({"gene": "ITS", "pair": "V4", "others": {"16S": ["18S-V4", "x"], "x": 5}, "own_region": "V4"}, ("ITS", "ITS1F-ITS2", "unite-all"))):
+            memory.write_text(json.dumps({key: value for key, value in {**kept, **change}.items() if value is not None}), encoding="utf-8")
+            app = self.open()
+            with self.subTest(change=change):
+                self.assertEqual((app.gene.get(), app.pair_key.get(), app.reference_id.get()), wanted)
+                self.choose(app, "18S" if app.gene.get() != "18S" else "ITS")
+                self.choose(app, "16S")
+                self.assertIn(app.pair_key.get(), window.pair_names("16S"))
+            self.closed(app)
+
+    def test_another_language_keeps_the_gene(self):
+        app = self.filled()
+        self.choose(app, "ITS", "ITS3-ITS4")
+        app.language_choice.set(i18n.LANGUAGES["de"])
+        app.change_language()
+        app.root.update()
+        self.assertEqual((self.errors, app.gene.get(), app.pair_key.get(), app.reference_id.get(), len(app.sample_tree.get_children())), ([], "ITS", "ITS3-ITS4", "unite-all", 3))
+        self.assertTrue(app.pair_box.get().endswith("ITS3/ITS4"))
 
 
 class SampleCardTests(WindowTest):
@@ -417,7 +589,7 @@ class RunTests(WindowTest):
         app.process.lines.put(None)
         self.until(app, lambda: app.process is None and app.finished_tree.get_children())
         self.assertEqual((app.status.get(), app.progress.winfo_manager(), app.tabs.index(app.tabs.select())), (done["text"], "", 2))
-        self.assertEqual([app.finished_tree.item(row, "values")[2:] for row in app.finished_tree.get_children()], [("1", "100", "60%", "3")] * 2)
+        self.assertEqual([(values := app.finished_tree.item(row, "values"))[1:2] + values[3:] for row in app.finished_tree.get_children()], [("16S", "1", "100", "60%", "3")] * 2)
         self.assertEqual(app.finished_tree.selection(), ("bees_2",))
         app.root.update()
         self.assertEqual(app.finished_about.get(), "Primers: V3-V4, 341F/805R. Reference: SILVA SSU Ref NR 99 144. Settings: all as usual.")
@@ -522,6 +694,21 @@ class KeepingTests(WindowTest):
         self.assertIn("SILVA", app.reference_box.get())
         self.assertEqual(json.loads((self.folder / "work" / "gui-settings.json").read_text(encoding="utf-8"))["language"], "ru")
 
+    def test_a_finished_analysis_says_its_gene(self):
+        for number, key in enumerate(("ITS1F-ITS4", "18S-V9")):
+            pair, made = primers.PAIRS[key], results_folder(self.folder) / key
+            made.mkdir(parents=True)
+            record = run_record(key, f"2026-12-2{number}T10:00:00+00:00")
+            record["settings"]["pair"] = {"key": key, "gene": pair.gene, "region": pair.region, "names": pair.names, "forward": pair.forward, "reverse": pair.reverse}
+            (made / "run.json").write_text(json.dumps(record))
+        app = self.open()
+        self.until(app, lambda: app.finished_tree.selection())
+        self.assertEqual([app.finished_tree.item(row, "values")[:2] for row in app.finished_tree.get_children()], [("18S-V9", "18S"), ("ITS1F-ITS4", "ITS")])
+        self.assertIn("Primers: V9, 1391F/EukBr.", app.finished_about.get())
+        app.finished_tree.selection_set("ITS1F-ITS4")
+        app.root.update()
+        self.assertIn("Primers: whole ITS, ITS1F/ITS4.", app.finished_about.get())
+
     def test_finished_analyses_are_listed_newest_first_and_other_folders_do_not_hide_them(self):
         folder = self.folder / "results"
         for name, when in (("old", "2026-12-01T10:00:00+00:00"), ("new", "2026-12-24T10:00:00+00:00")):
@@ -557,8 +744,14 @@ class ReferenceDialogTests(WindowTest):
         app.reference_dialog()
         return app._dialog
 
+    @staticmethod
+    def ticks(dialog) -> dict[str, bool]:
+        """The cuts that are in sight, and whether they are ticked."""
+        shown = {str(widget) for widget, _ in dialog.cuts[1]._shown()} if dialog.cuts[1].winfo_manager() else set()
+        return {key: cut.get() for key, (_, cut, tick) in dialog.pairs.items() if str(tick) in shown}
+
     def test_silva_fills_the_fields_and_is_prepared_for_the_ticked_primers(self):
-        self.linux.suggested = {"form": "SILVA, since release 144", "problem": "", "headers": ["A.1.2 Bacteria;x"], "id": "silva-144", "name": "SILVA SSU Ref NR 99",
+        self.linux.suggested = {"form": "SILVA, since release 144", "problem": "", "gene": "16S", "headers": ["A.1.2 Bacteria;x"], "id": "silva-144", "name": "SILVA SSU Ref NR 99",
                                 "version": "144", "licence": "CC BY 4.0", "source": "https://www.arb-silva.de", "citation": "Quast C, et al."}
         app = self.open(Linux())
         app.linux.suggested = self.linux.suggested
@@ -571,15 +764,46 @@ class ReferenceDialogTests(WindowTest):
         self.assertEqual(app.linux.asked[-1], ("--language", "en", "suggest", "--fasta", str(file)))
         self.assertIn("Recognised: SILVA, since release 144", dialog.said.get())
         self.assertEqual([part.winfo_manager() for part in dialog.lines["fields"]], ["", ""])
-        self.assertEqual({key: ticked.get() for key, ticked in dialog.pairs.items()}, {"V3-V4": True, "V4": False, "V1-V2": False, "V4-V5": False, "V5-V7": False})
-        dialog.pairs["V4"].set(True)
+        self.assertEqual(self.ticks(dialog), {"V3-V4": True, "V4": False, "V1-V2": False, "V4-V5": False, "V5-V7": False})
+        dialog.pairs["V4"][1].set(True)
         app.linux.next = [Process({"event": "done", "text": "The reference silva-144 is ready", "reference": CUT})]
         dialog.prepare()
         self.assertEqual(app.linux.started[0], [
-            "--language", "en", "prepare-reference", "--fasta", str(file), "--name=SILVA SSU Ref NR 99", "--version=144", "--source=https://www.arb-silva.de",
+            "--language", "en", "prepare-reference", "--gene", "16S", "--fasta", str(file), "--name=SILVA SSU Ref NR 99", "--version=144", "--source=https://www.arb-silva.de",
             "--licence=CC BY 4.0", "--citation=Quast C, et al.", "--id=silva-144", "--pair", "V3-V4", "--pair", "V4", "--threads", app.threads.get()])
         self.until(app, lambda: app.process is None)
-        self.assertEqual((app.reference_id.get(), app.reference_box.get()), ("silva-144", "SILVA SSU Ref NR 99 144 (silva-144)"))
+        self.assertEqual((app.reference_id.get(), app.reference_box.get()), ("silva-144", "SILVA SSU Ref NR 99 144"))
+
+    def test_the_dialog_is_of_the_gene_that_is_chosen_or_that_the_file_says(self):
+        app = self.open(Linux(REFERENCE))
+        dialog, opened = self.dialog(app), []
+        dialog.site_button.configure(command=dialog.site_button.cget("command"))
+        with mock.patch.object(window.webbrowser, "open", side_effect=opened.append):
+            for gene, database, cuts in (("16S", "SILVA", {"V3-V4": True, "V4": False, "V1-V2": False, "V4-V5": False, "V5-V7": False}),
+                                         ("18S", "PR2", {"18S-V4": False, "18S-V4-528F": False, "18S-V9": False, "18S-V8-V9": False}), ("ITS", "UNITE", {})):
+                dialog.gene.set(gene)
+                dialog.show_gene()
+                dialog.site_button.invoke()
+                with self.subTest(gene=gene):
+                    self.assertEqual((dialog.site_button.cget("text"), self.ticks(dialog)), (f"Open the site of {database}", cuts))
+                    self.assertIn(database, dialog.advice.get())
+        self.assertEqual(opened, [GENES[gene].site for gene in GENES])
+        dialog.gene.set("16S")
+        dialog.show_gene()
+        dialog.pairs["18S-V9"][1].set(True)
+        app.linux.suggested = {"form": "SINTAX", "problem": "", "gene": "ITS", "headers": ["A;tax=d:Fungi"], "id": "unite-all-2026-11-20", "name": "UNITE, all eukaryotes",
+                               "version": "2026-11-20", "licence": "CC BY 4.0", "source": "https://unite.ut.ee"}
+        file = self.files("utax_reference_dataset_all_20.11.2026.fasta.gz")[0]
+        dialog.fields["fasta"].set(str(file))
+        dialog.look()
+        self.until(app, lambda: dialog.fields["id"].get())
+        self.assertEqual((dialog.gene.get(), self.ticks(dialog)), ("ITS", {}))
+        app.linux.next = [Process({"event": "done", "text": "ready", "reference": UNITE})]
+        dialog.prepare()
+        self.assertEqual(app.linux.started[0][2:7] + app.linux.started[0][-3:], ["prepare-reference", "--gene", "ITS", "--fasta", str(file), "--id=unite-all-2026-11-20", "--threads",
+                                                                              app.threads.get()])
+        self.until(app, lambda: app.process is None)
+        self.assertEqual((app.gene.get(), app.reference_id.get(), app.others["ITS"][1], app.reference_tree.selection()), ("16S", "silva-144", "unite-all", ("unite-all",)))
 
     def test_an_unknown_form_asks_for_its_fields(self):
         self.linux.suggested = {"form": "", "problem": "MetaGenus does not know this", "headers": ["s1 a;b;c"]}
@@ -605,12 +829,12 @@ class ReferenceDialogTests(WindowTest):
 
     def test_primers_of_the_users_own_are_cut_too(self):
         app = self.open()
-        app.pair_box.current(len(primers.PAIRS))
+        app.pair_box.current(len(window.pair_names("16S")) - 1)
         app._choose_pair()
         for key, value in (("forward", "ACGTACGTACGT"), ("reverse", "TTTTACGTACGT"), ("shortest", "100"), ("longest", "300")):
             app.own[key].set(value)
         dialog = self.dialog(app)
-        self.assertTrue(dialog.pairs[primers.CUSTOM].get())
+        self.assertTrue(self.ticks(dialog)[primers.CUSTOM])
         for key in ("fasta", "name", "version", "source", "licence", "id"):
             dialog.fields[key].set("x")
         self.linux.next = [Process(code=1, errors="no")]

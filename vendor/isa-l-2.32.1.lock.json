@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "name": "isa-l",
+  "version": "2.32.1",
+  "license": "BSD-3-Clause",
+  "archive": "isa-l-2.32.1.tar.gz",
+  "url": "https://github.com/intel/isa-l/archive/refs/tags/v2.32.1.tar.gz",
+  "sha256": "d9f7179ab0e14a3db9b610fac22793854a1435e8423ec9ce07f4cbedc5f92f5e",
+  "size_bytes": 842741,
+  "top_folder": "isa-l-2.32.1",
+  "commit": "7c3479e0a9dac17f448603ec1ad64c7c625f530c",
+  "checked_against_the_commit": "GitHub's own archive of the tag (it has no published sum); the commit is the one the archive itself names",
+  "used_for": "fastp reads .gz with it (igzip); linked into fastp",
+  "not_built": {
+    "assembler": "its faster parts need nasm; the plain C of the same library is built (make arch=noarch units=igzip)"
+  },
+  "downloaded": "2026-12-31, with the owner's consent; the copy is kept outside the repository"
+}

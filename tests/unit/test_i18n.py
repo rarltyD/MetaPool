@@ -14,9 +14,9 @@ SRC = Path(__file__).resolve().parents[2] / "src" / "metapool"
 APP = SRC / "gui" / "app.py"
 # The MetaCleaner window follows the same rule; so does an analysis in turns.
 WINDOWS = (APP, SRC / "cleaner" / "gui.py", *(SRC / "gui" / name for name in (
-    "program.py", "shell.py", "start.py", "run_log.py", "turn_runner.py", "debug_window.py")))
-# MetaGenus says everything through genus/words.py: its window, its report and what Linux tells the window.
-GENUS = tuple(sorted((SRC / "genus").glob("*.py")))
+    "program.py", "shell.py", "start.py", "run_log.py", "turn_runner.py", "debug_window.py", "trim_window.py")))
+# MetaGenus and the trimming say everything through core/words.py: their windows, their reports and what Linux tells the window.
+SAID = tuple(sorted(path for package in ("genus", "trim") for path in (SRC / package).glob("*.py")))
 CYRILLIC = re.compile("[А-Яа-яЁё]")
 
 
@@ -29,10 +29,10 @@ def edges(text: str) -> tuple[str, str]:
 
 
 def window_literals() -> list[tuple[str, int, str]]:
-    """(file, line, text) of every literal passed to t() or translate() in the window code, and to words.py's in genus/."""
+    """(file, line, text) of every literal passed to t() or translate() in the window code, and to words.py's in genus/ and trim/."""
     found = []
-    for path in (*WINDOWS, *GENUS):
-        shown = {"t", "translate"} | ({"Text", "GenusError", "say"} if path in GENUS else set())
+    for path in (*WINDOWS, *SAID):
+        shown = {"t", "translate"} | ({"Text", "GenusError", "TrimError", "say"} if path in SAID or path.name == "trim_window.py" else set())
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call):
                 name = node.func.id if isinstance(node.func, ast.Name) else getattr(node.func, "attr", None)
@@ -49,7 +49,9 @@ def label_constants() -> list[str]:
     labels += [title for title, _ in app.READ_FILETYPES] + list(app.METHOD_LABELS) + list(app.GROUP_LABELS.values())
     # the sample comparison's report and chart get their texts from the window (results/compare_report.py).
     from metapool.results.compare_report import TEXTS
-    return labels + list(TEXTS) + genus_constants()
+    from metapool.trim.provenance import CLEANED_BEFORE
+    from metapool.trim.report import REASONS
+    return labels + list(TEXTS) + genus_constants() + list(REASONS.values()) + [CLEANED_BEFORE]
 
 
 def genus_constants() -> list[str]:
@@ -57,8 +59,7 @@ def genus_constants() -> list[str]:
     from dataclasses import fields as settings_of
     from metapool.genus import report, route
     said = [item.metadata for item in settings_of(route.Settings) if item.metadata]
-    return [one["text"] for one in said] + [one["part"] for one in said if one["part"]] + [
-        *report.SCRIPT_TEXTS, *report.RANK_NAMES.values(), *report.LIMITS]
+    return [text for one in said for text in (one["text"], one["part"], *one["otherwise"].values()) if text] + [*report.SCRIPT_TEXTS]
 
 
 class TranslationCoverageTests(unittest.TestCase):

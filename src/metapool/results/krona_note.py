@@ -31,7 +31,8 @@ FOLD = ("(function(){var n=document.getElementById('" + NOTE_ID + "'),b=n.getBou
 
 def cleaning_totals(cleaning: list[dict | None] | None, number: int | None) -> dict | None:
     """Removed/before/kept of sample `number` (1-based) or of all samples (None); None when any
-    sample involved was not cleaned by MetaCleaner (a mixed total would mean nothing)."""
+    sample involved was not cleaned by MetaCleaner (a mixed total would mean nothing). `trimmed`: how many of the
+    cleaned reads a trimming left out then; `kept` is what came through both."""
     if not cleaning:
         return None
     chosen = cleaning if number is None else cleaning[number - 1:number]
@@ -39,7 +40,8 @@ def cleaning_totals(cleaning: list[dict | None] | None, number: int | None) -> d
         return None
     return {"before": sum(entry["records_before"] for entry in chosen),
             "removed": sum(entry["removed"] for entry in chosen),
-            "kept": sum(entry["kept"] for entry in chosen),
+            "kept": sum(entry.get("kept_after_trimming", entry["kept"]) for entry in chosen),
+            "trimmed": sum(entry["kept"] - entry.get("kept_after_trimming", entry["kept"]) for entry in chosen),
             "paired": bool(chosen[0].get("paired"))}
 
 

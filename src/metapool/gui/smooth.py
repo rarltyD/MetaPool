@@ -189,10 +189,19 @@ def _open_dialog(window: tk.Toplevel, parent: tk.Misc, grab: bool, size: tuple[i
         window.geometry(f"+{x}+{y}")
     show(window)
     if grab and window.winfo_exists():
-        try:
-            window.grab_set()
-        except tk.TclError:
-            pass        # X11: the desktop has not put it on the screen yet
+        _grab(window, window.grab_current())
+
+
+def _grab(window: tk.Toplevel, before: tk.Misc | None, left: int = 50) -> None:
+    """The other windows wait from now on. X11 refuses it until the desktop has put this one on the screen, so it is asked again,
+    unless another dialog has taken its turn since (`before`: the one that had it when this one opened)."""
+    if not window.winfo_exists() or window.grab_current() not in (None, before):
+        return
+    try:
+        window.grab_set()
+    except tk.TclError:
+        if left:
+            window.after(100, _grab, window, before, left - 1)
 
 
 class Pages(ttk.Frame):

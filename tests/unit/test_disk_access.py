@@ -17,6 +17,8 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))

@@ -7,8 +7,8 @@ measurement: every number below comes from the sources, and the design document
 ([amplicon_design.md](amplicon_design.md)) says which of them this project must still measure itself.
 
 Read dates: searched 23.12.2026. The same day the papers were looked up again in Europe PMC and Crossref,
-and read in full where the text is open: authors, journal, and the statement taken from each. §9 lists what was
-not looked up.
+and read in full where the text is open: authors, journal, and the statement taken from each. The letters of the ITS and
+18S primers, UNITE's licence and two papers on the ITS (§3) were read on 30.12.2026. §9 lists what was not looked up.
 
 Where sources disagree, both are given and the disagreement is marked **[disputed]**. Where a statement is an
 inference of mine and not in a source, it is marked **[inference]**.
@@ -92,6 +92,33 @@ taxonomic bias
 Common pairs: **ITS1F/ITS2** (ITS1 region), **ITS3/ITS4** and **gITS7/ITS4** (ITS2 region),
 **ITS1F/ITS4** (the whole ITS, too long for 2×300 merging).
 
+The letters of the primers that MetaGenus offers, 5′ to 3′ (forward: ITS1F, ITS5, ITS1 and BITS for ITS1, ITS3, gITS7, fITS7, ITS86F, 5.8S-Fun and ITS3-KYO2 for ITS2):
+
+| Primer | Letters | It stands in | Where the letters are printed |
+|---|---|---|---|
+| ITS1F | `CTTGGTCATTTAGAGGAAGTAA` | the 18S gene | [UNITE's list of primers](https://unite.ut.ee/primers.php), [R. Vilgalys's](https://sites.duke.edu/vilgalyslab/rdna_primers_for_fungi/) |
+| ITS5 | `GGAAGTAAAAGTCGTAACAAGG` | the 18S gene | both lists |
+| ITS1 | `TCCGTAGGTGAACCTGCGG` | the end of the 18S gene | both lists |
+| BITS | `ACCTGCGGARGGATC` | the last letters of the 18S gene | Bakker 2018, by [an analysis of its reads](https://thapbi-pict.readthedocs.io/en/stable/examples/fungal_mock/sample_data.html) |
+| ITS2 (reverse) | `GCTGCGTTCTTCATCGATGC` | the 5.8S gene | both lists |
+| B58S3 (reverse) | `GAGATCCRTTGYTRAAAGTT` | the first letters of the 5.8S gene | as BITS |
+| ITS3 | `GCATCGATGAAGAACGCAGC` | the 5.8S gene | both lists |
+| gITS7 | `GTGARTCATCGARTCTTTG` | the 5.8S gene | UNITE's list |
+| fITS7 | `GTGARTCATCGAATCTTTG` | the 5.8S gene | UNITE's list |
+| ITS86F | `GTGAATCATCGAATCTTTGAA` | the 5.8S gene | UNITE's list, [a comparison of ITS primers](https://pmc.ncbi.nlm.nih.gov/articles/PMC4059633/) |
+| ITS4 (reverse) | `TCCTCCGCTTATTGATATGC` | the 28S gene | both lists |
+| 5.8S-Fun | `AACTTTYRRCAAYGGATCWCT` | the 5.8S gene | [Taylor et al. 2016, Appl Environ Microbiol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5118932), whose first reads begin with ITS4-Fun |
+| ITS4-Fun (reverse) | `AGCCTCCGCTTATTGATATGCTTAART` | the 28S gene | the same paper |
+| ITS3-KYO2 | `GATGAAGAACGYAGYRAA` | the 5.8S gene | as BITS |
+| ITS4-KYO3 (reverse) | `CTBTTVCCKCTTCACTCG` | the 28S gene | as BITS |
+
+The name ITS1 is that of a region and of a primer; so is ITS2, and the primer ITS2 ends the region ITS1.
+
+**A long region costs a fungus its reads.** Between ITS1F and ITS2 baker's yeast (NRRL Y-12632) has 438 letters, between ITS3 and ITS4 379; half of the fungi of UNITE have fewer than 240 and 335. *Saccharomyces cerevisiae* and *Candida glabrata* lose
+reads by the longer copy, by the quality of the reads, which falls faster there, and by a letter of ITS1F that does not fit them
+([Rolling et al. 2022, JCI Insight](https://pmc.ncbi.nlm.nih.gov/articles/PMC8765055/)). Reads whose mates do not meet are thrown away by most programs; FROGS joins such pairs with a hundred N between the two
+and says that these sequences are of lower quality ([Bernard et al. 2021, Brief Bioinform](https://academic.oup.com/bib/article/22/6/bbab318/6354026)). What that gave here is in the design, §3.5.
+
 The bias runs in both directions and is well documented. An in-silico study against UNITE found two groups
 of fungi: Saccharomycetes, Mucorales, Trichocomaceae and two more, of which ITS2 primers amplified over 90 % and
 ITS1 primers 43–70 %; and Pucciniomycetes, *Ophiocordyceps*, Archaeorhizomycetes, Mycenaceae and
@@ -120,6 +147,22 @@ Two regions dominate, and they are very different in length:
   ([MBO WP2 tables](https://github.com/MadsRJ/MBO_WP2_Tables/)). Short enough that a single read
   covers it; coarse resolution. **[disputed]** the attribution of this pair — sources credit it to
   both Amaral-Zettler et al. 2010 and Stoeck et al. 2010.
+
+- **V8–V9**, `V8f` + `1510r`, ~330 letters between them: in mixtures of 12 algae truer to what was put in than the V4, which was
+  underrepresented 1.6-fold on average and missed the haptophytes, for the reverse primer does not fit their last letter
+  ([Bradley et al. 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5038042/)).
+
+The letters of the pairs, 5′ to 3′:
+
+| Pair | Forward | Reverse | Where the letters are printed |
+|---|---|---|---|
+| TAReuk454FWD1/TAReukREV3 | `CCAGCASCYGCGGTAATTCC` | `ACTTTCGTTCTTGATYRA` | [Bradley et al. 2016, table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5038042/) |
+| 1391F/EukBr | `GTACACACCGCCCGTC` | `TGATCCTTCTGCAGGTTCACCTAC` | [EMP 18S protocol](https://earthmicrobiome.ucsd.edu/?p=863), which says that the forward one is universal, and that bacteria and archaea can be copied too |
+| 1389F/1510R | `TTGTACACACCGCCC` | `CCTTCYGCAGGTTCACCTAC` | [VAMPS's list of primers](https://vamps2.mbl.edu/resources/primers), [a paper that used them](https://pmc.ncbi.nlm.nih.gov/articles/PMC4068655); from Amaral-Zettler et al. 2009 |
+| V8f/1510r | `ATAACAGGTCTGTGATGCCCT` | `CCTTCYGCAGGTTCACCTAC` | Bradley et al. 2016, table 1 |
+| 528F/706R | `GCGGTAATTCCAGCTCCAA` | `AATCCRAGAATTTCACCTCT` | [a paper of 2025 that used them](https://www.frontiersin.org/journals/ecology-and-evolution/articles/10.3389/fevo.2025.1670481/full), after Cheung et al. 2010 |
+
+The two reverse primers of the V4 that go by nearly one name, TAReukREV3 and the shorter V4r (`ACTTTCGTTCTTGAT`), stand at the same place.
 
 The PR2 project maintains a curated primer database for exactly this question
 ([Vaulot et al. 2022, Mol Ecol Resour](https://doi.org/10.1111/1755-0998.13465);
@@ -227,15 +270,19 @@ ITS cannot be run through the 16S recipe. Three differences, all consequences of
    results"
    ([Bengtsson-Palme et al. 2013](https://besjournals.onlinelibrary.wiley.com/doi/10.1111/2041-210X.12073)).
    In practice studies extract the sub-region with ITSx before clustering and assignment. ITSx is Perl
-   and needs HMMER. **[disputed]/[inference]** — the sources argue the case for *identification*, not
-   specifically for clustering; whether ITSx changes conclusions after a modern denoiser and a
-   well-trimmed UNITE reference is not something I found measured.
+   and needs HMMER. The guide of the field asks for it before clustering too: the ends of the genes show no species, errors in them
+   disturb the clusters, and chimeras joined inside such short pieces are nearly impossible to recognise
+   ([Tedersoo et al. 2022, Mol Ecol](https://onlinelibrary.wiley.com/doi/full/10.1111/mec.16460), §5.1). **[disputed]** what it changes in
+   numbers: joined reads cut to the region against forward reads left as they are had a sensitivity 12.7 % higher in communities made in a
+   computer, and 6.6 % lower in a real mixture of 189 strains; and only the reads left as they are overestimated the richness in OTUs, the more
+   so the more reads there were ([Tosadori & Bosch 2026, Web Ecol](https://we.copernicus.org/articles/26/47/2026/)).
 
 **Single reads vs merged pairs for ITS.** A widespread practice is to use **R1 only** for ITS, because
 long ITS amplicons do not overlap on 2×300 and merging silently throws away exactly the long
 (often Basidiomycota) variants, biasing the community. The cost is lower resolution and no
 error-correction from the overlap. This choice should be a visible setting with an honest warning, not
-a default hidden in the code. **[disputed]** — there is no single recommendation; UNITE's own reference
+a default hidden in the code. **[disputed]** — Tedersoo et al. 2022 advise joining the pairs unless the amplicon is longer than both
+reads together, and leaving unpaired reads out; the comparison above found more of a real mixture with the forward reads alone. UNITE's own reference
 sets are offered for ITS1, ITS2 and full ITS, which reflects that all three are in use.
 
 ---
@@ -279,7 +326,7 @@ fragment should be treated as hypotheses whatever the tool says.
 | Database | Marker | Current release | Size | Licence | Cadence |
 |---|---|---|---|---|---|
 | **SILVA** SSU | 16S + 18S | **144**, 26.08.2026 (LSU is still 138.2) | Ref NR 99: **905,628** sequences (Bacteria 607,252 / Archaea 32,179 / Eukaryota 266,197 on SILVA's page; 626,354 / 32,178 / 247,096 by the paths in its file, and the page does not say why); ARB file 476 MB; full Ref 7 GB; DADA2 training FASTA ~133–141 MB | **CC BY 4.0**, free for academic **and commercial** use with attribution. Note: the licence page also states possible benefit-sharing obligations under the CBD multilateral mechanism, including contributions to the Cali Fund from commercial users | roughly yearly |
-| **UNITE** | ITS | **10.2**, 20.11.2026 | Fungi: 21,380 reference + 91,821 representative sequences (dynamic thresholds), or 21,380 + 163,967 with global and 3 % singletons. All-eukaryotes sets: 21,896 + 149,377 / 265,199. Downloads are tens to a few hundred MB | **Not stated on the download page** — only "When using this resource, please cite it as follows" with a DOI per file. A CC BY 4.0 statement is reported elsewhere but I could not verify it on the page itself | roughly yearly since 2018 (2024-04, 2025-02, 2026-11) |
+| **UNITE** | ITS | **10.2**, 20.11.2026 | Fungi: 21,380 reference + 91,821 representative sequences (dynamic thresholds), or 21,380 + 163,967 with global and 3 % singletons. All-eukaryotes sets: 21,896 + 149,377 / 265,199. The release for USEARCH, UTAX and SINTAX: 185,347 sequences of fungi or 287,095 of all eukaryotes, 23 and 39 MB | **CC BY 4.0**, in the record of each file and at the foot of UNITE's pages; a citation and a DOI for each file | roughly yearly since 2018 (2024-04, 2025-02, 2026-11) |
 | **PR2** | 18S (+ organelle 16S) | **5.1.1**, 27.10.2025 | "over 220,000 sequences" (homepage) / "about 240,000" (repository README) | Repository code is MIT; **the data licence is not stated** | irregular |
 | **GTDB** (via SBDI-GTDB etc.) | 16S | tracks GTDB releases | smaller than SILVA | — | with GTDB |
 | **Greengenes2** | 16S | 2022.10 and later | — | — | infrequent |
@@ -502,8 +549,8 @@ Listed in one place, because a tool must not hide these behind a default:
 7. **Rarefaction vs compositional methods** — an active argument, with simulation evidence published
    on the rarefaction side in 2024 and 2026.
 8. **16S copy-number correction** — tools exist; the 2018 assessment says the problem is unsolved.
-9. **Whether ITSx is still needed** after modern denoising — argued for identification, not measured
-   for the modern route.
+9. **What ITSx gains** after modern denoising — the field's guide asks for it; the one measurement found has opposite signs on
+   made and on real communities (§3).
 10. **Whether ITS detects microsporidia** — unproven; ITS2 is the worse bet (§6.4); do not rely on it.
 11. **From what share of a sample's reads a bacterium counts as present** — no agreed value found (§5).
 
@@ -528,6 +575,6 @@ Short version, expanded in [amplicon_design.md](amplicon_design.md):
 
 ## 9 · What was not looked up
 
-SILVA's page (release 144, licence) and its file were read on 24.12.2026. Not looked up a second time: the pages of UNITE and PR2
-(licences), EMP, nf-core, the DADA2 tutorials, Technology Networks and CD Genomics; McDonald et al. 2024, Hanshew et al. 2013 and STREAMS beyond their
+SILVA's page (release 144, licence) and its file were read on 24.12.2026, UNITE's pages and records and PR2's list of files on 30.12.2026, the
+files of UNITE and PR2 themselves on 31.12.2026 (design, §4.2). Not looked up a second time: nf-core, the DADA2 tutorials, Technology Networks and CD Genomics; McDonald et al. 2024, Hanshew et al. 2013 and STREAMS beyond their
 abstracts; and the numbers on PNA clamps in §6.3 (92 %, 88 %, 95 %).

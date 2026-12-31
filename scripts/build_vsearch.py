@@ -1,4 +1,4 @@
-"""Build the pinned VSEARCH package for MetaGenus (16S amplicons).
+"""Build the pinned VSEARCH package for MetaGenus (amplicons of the 16S, the ITS and the 18S).
 
 The release archive named in vendor/vsearch-2.33.0.lock.json (checked by SHA-256)
 is unpacked into a new work folder and built with VSEARCH's own Makefiles and

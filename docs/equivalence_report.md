@@ -124,7 +124,7 @@ Run inside WSL from `tests/runtime/`, which stays on the author's machines ([tes
 | `check_cli.py`, `check_cli_windows.py` | the command line against plain Kaiju and against the window's client |
 | `check_resume.py` | stopped and resumed MEM and Greedy jobs against the monolith |
 
-The latest runs, all with the search that MetaPool 1.0 has:
+The latest runs, all with the search of MetaPool 1.0, which later versions have unchanged:
 
 - Greedy — the matrix, profiles, boundaries and the medium database — with all parts in memory, by levels, and by
   levels with the proteins read page by page: 10,244 object comparisons each, 0 differences.

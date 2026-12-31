@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.results import kaiju_outputs
 from metapool.results.kaiju_outputs import (PinnedPackage, Postprocess, PostprocessError, build_batch_outputs,
                                             build_kaiju_outputs, chart_label, chart_middle, chart_sample, chart_sets, draws_charts,

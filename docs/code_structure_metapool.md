@@ -11,7 +11,7 @@ prose is [architecture.md](architecture.md). Line counts are rounded, as of Dece
 |---|---|
 | Languages | Python 3.12 (standard library only: Tkinter, sqlite3, subprocess, threading…), C++17/20 (coordinators), a small Kaiju patch (C++) |
 | Own code | Python: ~35,900 lines in `src/metapool/` (+ ~10,300 lines of window translations); C++: ~4,800 lines in `native/` + the Kaiju patches and the frontier worker; scripts: ~10,200 lines in `scripts/`; unit tests: ~28,600 lines |
-| Runtime dependencies | none from PyPI (`dependencies = []`); in Linux: pinned Kaiju builds, `mpmem`, `mpgreedy`, `mpfmi`, `mppack`, KronaTools 2.8.1, Bowtie2 2.5.5 (MetaCleaner), VSEARCH 2.33.0 and cutadapt 5.2 (MetaGenus) — all shipped as pinned packages |
+| Runtime dependencies | none from PyPI (`dependencies = []`); in Linux: pinned Kaiju builds, `mpmem`, `mpgreedy`, `mpfmi`, `mppack`, KronaTools 2.8.1, Bowtie2 2.5.5 (MetaCleaner), VSEARCH 2.33.0, cutadapt 5.2 and ITSx 1.1.3 with HMMER 3.4 (MetaGenus), fastp 1.4.0 (trimming) — all shipped as pinned packages |
 | Platforms | Windows 10/11: the windows on Windows, every computation in a separate WSL 2 system `MetaPool-Ubuntu-24.04` (user `metapool`); or Linux itself, windows and all ([linux.md](linux.md)) |
 | Tests | over 1,400 unit tests (`tests/unit/`, CI on Windows: `.github/workflows/unit-tests.yml`); checks against monolithic Kaiju in WSL (`tests/runtime/`) before every release |
 | Licence | GPL-3.0-or-later (as Kaiju) |
@@ -46,9 +46,10 @@ bounded JSON messages and verified result bundles ([wsl_worker_contract.md](wsl_
 | `database/` | ~1,900 | `lean_build.py` (the disk-saving build: split, `mkbwt`/`mkfmi` part by part, packed proteins), `manager.py` (packages, validation of prepared records), `catalog.py`, `methods.py` (which method a database is for), `sizing.py` (parts from the PC's memory), `genbank_proteins.py` (RefSeq viral → proteins, `kaiju-gbk2faa` rules) |
 | `engines/kaiju/` | ~850 | `registry.py` (engine packages pinned by SHA-256), `adapter.py` (the only place that builds Kaiju command lines; inspects the real CLI), `output.py` (strict `kaiju.out` parsing), `install.py` |
 | `cleaner/` | ~1,700 | MetaCleaner: `host.py` (Bowtie2 host index from a genome FASTA, sequence classes, PhiX), `clean.py` (Bowtie2 on a sample; a pair goes if a mate aligns), `reads.py` (records with their exact bytes), `cli.py`, `gui.py`, `provenance.py` (`cleaning.json`, recognised by MetaPool) |
-| `genus/` | ~4,100 | MetaGenus: `route.py` (cutadapt, then VSEARCH's steps, as `commands.sh` says them), `reference.py` (SILVA, GTDB or Greengenes2 prepared and cut for the primers), `analysis.py` (the checks before, the run, publishing), `tables.py`, `diversity.py`, `report.py`, `samples.py`, `primers.py`, `cli.py`, `gui.py` ([amplicon_design.md](amplicon_design.md)) |
-| `core/` | ~190 | `files.py` (atomic publication, lock retries), `winpaths.py` (extended Windows paths), `models.py` |
-| `cli.py` | ~640 | the command line `metapool info / databases / run / runs / resume / export / compare` |
+| `trim/` | ~900 | `metapool trim`: `reads.py` (every file read to its last byte, beside fastp), `trim.py` (what fastp is told, its numbers against those of the files), `report.py`, `provenance.py` (`trimming.json`, recognised by the analyses), `cli.py`; its dialog is `gui/trim_window.py` ([trimming.md](trimming.md)) |
+| `genus/` | ~4,900 | MetaGenus: `genes.py` (what differs between the 16S, the ITS and the 18S), `route.py` (cutadapt, then the steps of VSEARCH and ITSx, as `commands.sh` says them), `reference.py` (SILVA, GTDB, Greengenes2, UNITE or PR2 prepared, and cut for the primers), `analysis.py` (the checks before, the run, publishing), `tables.py`, `diversity.py`, `report.py`, `samples.py`, `primers.py`, `cli.py`, `gui.py` ([amplicon_design.md](amplicon_design.md)) |
+| `core/` | ~250 | `files.py` (atomic publication, lock retries), `winpaths.py` (extended Windows paths), `words.py` (a text said later in the reader's language), `models.py` |
+| `cli.py` | ~640 | the command line `metapool info / databases / run / runs / resume / export / compare / trim` |
 
 ## Native code (`native/`, `patches/kaiju/`)
 

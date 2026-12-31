@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+import patient_folders  # noqa: F401  (a folder that another program looks into is deleted a moment later)
 from metapool.core.files import staging_directory
 from metapool.platform.wsl import decode_wsl_output
 from metapool.platform.wsl_client import (

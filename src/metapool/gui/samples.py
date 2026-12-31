@@ -13,8 +13,8 @@ import re
 
 READ_SUFFIXES = (".fastq.gz", ".fq.gz", ".fasta.gz", ".fa.gz", ".fna.gz",
                  ".fastq", ".fq", ".fasta", ".fa", ".fna")
-# sample_R1, sample_1, sample.R1, sample-R2, Illumina's sample_S1_L001_R1_001 and MetaCleaner's own sample_R1.clean.
-_MATE = re.compile(r"(?P<stem>.+?)(?P<sep>[._-])(?P<tag>[Rr]?)(?P<mate>[12])(?P<tail>[._-]\d{3}|\.clean|\.host)?")
+# sample_R1, sample_1, sample.R1, sample-R2, Illumina's sample_S1_L001_R1_001 and our own sample_R1.clean and sample_R1.trimmed.
+_MATE = re.compile(r"(?P<stem>.+?)(?P<sep>[._-])(?P<tag>[Rr]?)(?P<mate>[12])(?P<tail>[._-]\d{3}|\.clean|\.host|\.trimmed)?")
 
 
 def split_suffix(name: str) -> tuple[str, str] | None:

@@ -5,8 +5,8 @@ abstract: >-
   Kaiju over a protein database split into parts, with the answer whole-index Kaiju gives for every read, for PCs
   whose memory does not hold the whole index.
 type: software
-version: "1.0"
-date-released: "2026-12-29"
+version: "1.1"
+date-released: "2027-01-01"
 authors:
   - alias: rarltyD
     email: kerimov03.t14@gmail.com

@@ -41,6 +41,7 @@ from metapool.cli import Refused, default_runtime, linux_path, positive, read_sa
 from metapool.core.files import rename_new
 from metapool.platform.process import interrupt, on_stop_signals, restore_signals
 from metapool.platform.unfinished import claimed, claims_of, sweep
+from metapool.trim.provenance import find_trimming
 
 BOWTIE2_BUILD = "bowtie2-2.5.5-linux-ubuntu24-v1"
 TOOLS = Path.home() / ".local/share/metapool/tools/bowtie2"
@@ -163,10 +164,15 @@ def command_host_build(args) -> int:
 def file_label(label: str) -> str:
     """The label as part of one file name on Linux and Windows: a label of a
     --samples table may hold / \\ : * ? " < > | or control characters, which made a cleaning
-    fail with a traceback. Other labels (spaces, (2), letters of any script) stay as they are;
-    cleaning.json keeps the label itself."""
+    fail with a traceback. Other labels (spaces, (2), letters of any script) stay as they are, but for the end of a very
+    long one: Linux gives the name of a file 255 bytes, and what follows the label needs some. And for a name of
+    Windows' own devices: to Windows 10 «con.fq.gz» is the console, neither read nor deleted. cleaning.json keeps the
+    label itself."""
     import re
     safe = re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f]', "_", label).strip(" .")
+    safe = re.sub(r"(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?= *(\.|$))", r"\1_", safe)
+    while len(os.fsencode(safe)) > 200:
+        safe = safe[:-1].rstrip(" .")
     return safe or "sample"
 
 
@@ -180,9 +186,11 @@ def output_name(label: str, role: str, source: Path, kind: str) -> str:
 
 
 def pair_label(label: str, first: Path, second: Path) -> str:
-    """S1 for S1_R1.fq.gz + S1_R2.fq.gz: the files' common name without the mate mark."""
+    """S1 for S1_R1.fq.gz + S1_R2.fq.gz: the files' common name without the mate mark, as «From folder…» of the windows gives it."""
     import re
-    from metapool.gui.samples import split_suffix
+    from metapool.gui.samples import pair_by_common_name, split_suffix
+    if found := pair_by_common_name([first, second])[2]:
+        return found[0]
     bases = [(split_suffix(path.name) or (path.stem, ""))[0] for path in (first, second)]
     for one, two in (("_R1", "_R2"), ("_r1", "_r2"), (".R1", ".R2"), ("-R1", "-R2"), ("_1", "_2"), (".1", ".2"),
                      ("R1", "R2")):
@@ -310,9 +318,10 @@ def _clean(args, claim: ExitStack) -> int:
             counts = clean.clean_sample(argv, first, second, out1, out2, host_first=host1, host_second=host2,
                                         stderr_path=log, check_cancelled=check_stop)
             log.unlink()
-            entry = {"label": label, "inputs": [{"path": str(path), "sha256": clean.sha256(path),
-                                                 "size_bytes": path.stat().st_size}
-                                                for path in (first, second) if path is not None],
+            digests = {path: clean.sha256(path) for path in (first, second) if path is not None}
+            entry = {"label": label, "inputs": [{"path": str(path), "sha256": digest, "size_bytes": path.stat().st_size}
+                                                for path, digest in digests.items()],
+                     "trimming": find_trimming(first, second, digests.__getitem__),
                      "paired": second is not None, "pair_rule": counts["pair_rule"],
                      "short_read_rule": counts["short_read_rule"], "too_short_to_judge": counts["too_short_to_judge"],
                      "records": counts["records"], "removed": counts["removed"], "kept": counts["kept"],

@@ -44,6 +44,13 @@ def folder_id(folder: Path) -> int | None:
         return None
 
 
+def file_marks(path: Path) -> set:
+    """What a file is known by whatever it is called: two names of one file (links, hard ones too) have a mark in common. Where the
+    file system gives no number of its own (0) there is only the path."""
+    about = path.stat()
+    return {path.resolve()} | ({(about.st_dev, about.st_ino)} if about.st_ino else set())
+
+
 def set_aside(folder: Path, seen: int | None) -> bool:
     """A damaged folder of a cache shared by jobs gives up its name, for a new one to be made. `seen`: its folder_id before it was
     read. False when another job, which found the same, has published a new one meanwhile: that one stays, and is to be looked at."""

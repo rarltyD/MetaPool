@@ -207,7 +207,7 @@ class WindowTests(unittest.TestCase):
         self.fake.cleanup_survey = slow
         self.app.open_debug()
         first = self.app._debug
-        self.assertEqual((first.pending, self.app._debug_owner), ("survey", first))
+        self.assertEqual((first.pending, self.app._asked_by), ("survey", first))
         first.close()
         self.assertIsNone(self.app._debug)
         with patch.object(gui.messagebox, "showinfo") as told:
@@ -219,7 +219,7 @@ class WindowTests(unittest.TestCase):
         release.set()
         self.settle()
         self.assertEqual(seen, ["debug_survey"])                       # to the closed window, which shows nothing
-        self.assertIsNone(self.app._debug_owner)
+        self.assertIsNone(self.app._asked_by)
         self.fake.cleanup_survey = lambda: SURVEY
         self.app.open_debug()
         self.settle()
